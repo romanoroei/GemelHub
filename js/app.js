@@ -4725,7 +4725,8 @@ const App = (() => {
     { label: 'BlackRock', token: 'BlackRock' },
     { label: 'Fidelity', token: 'fidelity' },
     { label: 'State Street', token: 'State Street' },
-    { label: 'Apollo', token: 'Apollo' }
+    { label: 'Apollo', token: 'Apollo' },
+    { label: 'Goldman Sachs', token: 'Goldman Sachs' }
   ];
 
   function globalManagerForRecord(record) {
@@ -4890,7 +4891,7 @@ const App = (() => {
       if (availableManagers.length) {
         const sep = document.createElement('div');
         sep.className = 'filter-group-sep';
-        sep.textContent = 'ניהול עולמי';
+        sep.textContent = 'מסלולי אירוח בניהול עולמי';
         container.appendChild(sep);
       }
       availableManagers.forEach(item => {
