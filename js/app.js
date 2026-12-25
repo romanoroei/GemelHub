@@ -1513,6 +1513,13 @@ const App = (() => {
       scroller.appendChild(button);
     });
 
+    const flowsLink = document.createElement('a');
+    flowsLink.href = 'flows.html';
+    flowsLink.className = 'mobile-product-category';
+    flowsLink.style.textDecoration = 'none';
+    flowsLink.textContent = 'המגייסים והפודים';
+    scroller.appendChild(flowsLink);
+
     const editButton = document.createElement('button');
     editButton.type = 'button';
     editButton.className = 'mobile-product-category-edit';
@@ -1739,6 +1746,7 @@ const App = (() => {
       <div class="mobile-category-sheet-divider"></div>
       <div class="mobile-category-section-title">מתקדם</div>
       <div class="mobile-category-sheet-extras">
+        <a href="flows.html" class="mob-opts-btn" style="text-decoration:none">המגייסים והפודים</a>
         <button type="button" class="mobile-category-option mob-extra-range">
           <span class="mobile-category-option-icon">📅</span>
           <span class="mobile-category-option-label">טווח השקעה מותאם</span>
@@ -3106,6 +3114,12 @@ const App = (() => {
       button.draggable = true;
       primaryNav.appendChild(button);
     });
+    const flowsTab = document.createElement('a');
+    flowsTab.href = 'flows.html';
+    flowsTab.className = 'cat-tab';
+    flowsTab.style.textDecoration = 'none';
+    flowsTab.innerHTML = '<span class="tab-icon" aria-hidden="true">↔</span><span class="cat-label">המגייסים והפודים</span>';
+    primaryNav.appendChild(flowsTab);
     setupDesktopCategoryDrag(primaryNav);
     const sandboxBtn = document.createElement('button');
     sandboxBtn.className = 'cat-tab sandbox-tab';
