@@ -30,7 +30,11 @@ function extract(name) {
   assert.ok(start >= 0, name);
   return appSource.slice(start, appSource.indexOf('\n  }', start) + 4);
 }
-const current = 202610;
+// Keep the simulated current month newer than the metadata, even after data syncs.
+const latestMetadataPeriod = Math.max(...periods);
+const current = latestMetadataPeriod % 100 === 12
+  ? (Math.floor(latestMetadataPeriod / 100) + 1) * 100 + 1
+  : latestMetadataPeriod + 1;
 let finish;
 const range = { availablePeriods: [], availabilityRequestId: 0, startPeriod: '202501', endPeriod: '202609', selectedYear: '2025', active: true, yieldMap: new Map([['1', 42]]) };
 const ui = vm.createContext({
