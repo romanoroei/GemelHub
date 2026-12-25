@@ -1,0 +1,41 @@
+name: Audit flows source records
+"on":
+  push:
+    branches: [codex/flows-source-audit]
+    paths: ['.github/workflows/flows-source-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Inspect source reporting dimensions
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),vm=require('node:vm');
+          const ctx={};vm.runInNewContext(fs.readFileSync('js/config.js','utf8')+';globalThis.providerName=getProviderDisplayName',ctx);
+          for(const family of ['pension','gemel']){
+            const data=JSON.parse(fs.readFileSync('data/ckan/'+family+'-current.json','utf8'));
+            const rows=data.records.filter(r=>+r.REPORT_PERIOD>=202601&&+r.REPORT_PERIOD<=202609);
+            const groups=new Map(),byFund=new Map();
+            for(const r of rows){
+              const provider=ctx.providerName(r.CONTROLLING_CORPORATION,r.MANAGING_CORPORATION);
+              const key=JSON.stringify([provider,r.FUND_CLASSIFICATION,r.PARENT_COMPANY_ID||'',r.PARENT_COMPANY_NAME||'']);
+              if(!groups.has(key))groups.set(key,{provider,cls:r.FUND_CLASSIFICATION,parent:r.PARENT_COMPANY_ID,parentName:r.PARENT_COMPANY_NAME,transfers:0,net:0,count:0});
+              const g=groups.get(key);g.transfers+=Number(r.INTERNAL_TRANSFERS||0);g.net+=Number(r.NET_MONTHLY_DEPOSITS||0);g.count++;
+              if((family==='pension'&&['מנורה','הראל','כלל'].includes(provider))||(family==='gemel'&&['מור','איילון'].includes(provider))){
+                const fkey=family+':'+r.FUND_ID;
+                if(!byFund.has(fkey))byFund.set(fkey,{provider,id:r.FUND_ID,name:r.FUND_NAME,cls:r.FUND_CLASSIFICATION,parent:r.PARENT_COMPANY_ID,transfers:0,net:0,count:0,periods:[]});
+                const f=byFund.get(fkey);f.transfers+=Number(r.INTERNAL_TRANSFERS||0);f.net+=Number(r.NET_MONTHLY_DEPOSITS||0);f.count++;f.periods.push(r.REPORT_PERIOD);
+              }
+            }
+            console.log('FAMILY '+family+' fetched='+data.fetched_at+' latest='+data.report_period);
+            console.log('GROUPS '+JSON.stringify([...groups.values()]));
+            console.log('FUNDS '+JSON.stringify([...byFund.values()]));
+          }
+          NODE
