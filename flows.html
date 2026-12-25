@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>המגייסים והפודים | GemelHub</title>
+  <meta name="description" content="דוח ניודים ותזרים לפי גוף מנהל בגמל, השתלמות, גמל להשקעה ופנסיה מקיפה. השוואה חודשית, שנתית וטווח תאריכים לבחירתכם.">
+  <meta name="theme-color" content="#183a66">
+  <link rel="icon" href="assets/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/flows.css?v=1">
+  <script defer src="js/flows-core.js?v=1"></script>
+  <script defer src="js/flows.js?v=1"></script>
+</head>
+<body>
+<a class="skip" href="#report">דלג לדוח</a>
+<header class="topbar"><a href="index.html" aria-label="GemelHub — חזרה לאתר"><img src="assets/gemelhub-logo-print.svg" alt="GemelHub"></a><a class="back" href="index.html">חזרה להשוואת הקופות ←</a></header>
+<main id="report">
+  <section class="intro">
+    <p class="eyebrow">תמונת מצב של תנועות הכסף</p>
+    <h1>המגייסים והפודים</h1>
+    <p>אילו גופים מגייסים ואילו פודים? דוח מרכז לגמל, השתלמות, גמל להשקעה ופנסיה מקיפה.</p>
+    <div class="meta"><span id="latest">טוען נתוני דיווח…</span><span>הסכומים במיליוני שקלים</span></div>
+  </section>
+  <section class="controls" aria-label="בחירת תקופת הדוח">
+    <div class="presets" role="group" aria-label="תקופות נפוצות">
+      <button type="button" data-period="month" aria-pressed="true">חודש אחרון</button>
+      <button type="button" data-period="ytd" aria-pressed="false">מתחילת השנה</button>
+      <button type="button" data-period="year" aria-pressed="false">12 חודשים</button>
+      <button type="button" data-period="three" aria-pressed="false">3 שנים</button>
+      <button type="button" data-period="five" aria-pressed="false">5 שנים</button>
+    </div>
+    <form id="range-form">
+      <label>מחודש<input id="start" name="start" type="month" required></label>
+      <label>עד חודש<input id="end" name="end" type="month" required></label>
+      <button type="submit" class="apply">הצג טווח</button>
+    </form>
+    <div class="filters">
+      <label>מדד להצגה<select id="metric">
+        <option value="transfers">ניוד נטו</option>
+        <option value="net">תזרים נטו</option>
+        <option value="deposits">הפקדות</option>
+        <option value="withdrawals">משיכות</option>
+        <option value="detail">כל המדדים</option>
+      </select></label>
+      <label>חיפוש גוף מנהל<input id="search" type="search" placeholder="שם הגוף המנהל"></label>
+      <label class="check"><input id="sector" type="checkbox"> כולל גופים ענפיים ואחרים</label>
+      <button type="button" id="export" class="secondary" disabled>ייצוא לאקסל (CSV)</button>
+    </div>
+  </section>
+  <p class="explanation" id="metric-description">ניוד נטו הוא יתרת ההעברות לקופות ומהן. העברות בין מסלולים באותו גוף מתקזזות בסיכום הגוף והמוצר.</p>
+  <p class="source-note">מקור הנתונים כולל ניוד נטו בלבד; אין בו פירוט נפרד של ניוד נכנס ויוצא. הפקדות ומשיכות הן מדדים נפרדים ואינן תחליף לפירוט הניודים.</p>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <section class="report-card" aria-label="טבלת הגיוסים והפדיונות">
+    <div class="report-heading"><div><h2 id="table-title">ניוד נטו לפי גוף מנהל</h2><p id="range-label"></p></div><span id="row-count"></span></div>
+    <div class="table-scroll" role="region" tabindex="0" aria-label="טבלת נתונים — ניתן לגלול אופקית">
+      <table id="flows-table"><caption class="sr-only">דוח לפי גוף מנהל ומוצר, במיליוני שקלים</caption><thead></thead><tbody><tr><td>טוען נתונים…</td></tr></tbody><tfoot></tfoot></table>
+    </div>
+    <p class="table-footnote">לחצו על כותרת עמודה למיון. — = אין נתונים; 0 = סכום מדווח אפסי. המספרים מוצגים בדיוק של ספרה אחת אחרי הנקודה.</p>
+  </section>
+  <details class="methodology"><summary>מקור הנתונים ואופן החישוב</summary>
+    <p>הדוח מבוסס על קובצי הדיווח החודשיים של רשות שוק ההון בגמל נט ובפנסיה נט, ומתעדכן במסגרת סנכרון נתוני האתר. מוצג החודש האחרון הזמין במשותף לכל ארבעת המוצרים, ולא החודש הקלנדרי שטרם פורסם.</p>
+    <p>הסכומים מחושבים בסיכום נתוני המסלולים בכל גוף ומוצר בתקופה שנבחרה. ניוד נטו מבוסס על שדה ההעברות נטו (INTERNAL_TRANSFERS). תזרים נטו מבוסס על NET_MONTHLY_DEPOSITS, הכולל הפקדות, משיכות והעברות. אין להסיק ניוד נכנס או יוצא מהסימן של ניוד נטו במסלול.</p>
+    <p>ברירת המחדל כוללת את הגופים המסחריים המוכרים במערכת; ניתן לכלול גם גופים ענפיים ואחרים. שורת הסיכום כוללת רק את הגופים שמוצגים בהתאם לחיפוש ולסינון. השיוך לגוף המנהל הוא לפי הדיווח בתקופה המקורית; שינויים בבעלות אינם משכתבים את ההיסטוריה.</p>
+    <p>טווח מותאם אישית זמין בהיסטוריה שנשמרה בדוח, עד עשר שנים. 12 חודשים, 3 שנים ו־5 שנים הם סכומים מצטברים של 12, 36 ו־60 חודשי דיווח, כולל חודש הסיום. "מתחילת השנה" מתייחס לשנת חודש הדיווח האחרון. חוסר נתונים מסומן ואינו מוצג כאפס.</p>
+  </details>
+</main>
+<footer><a href="index.html">GemelHub</a><span>רועי רומנו — מתכנן פיננסי</span><a href="accessibility.html">נגישות</a><a href="privacy.html">פרטיות</a></footer>
+</body>
+</html>
