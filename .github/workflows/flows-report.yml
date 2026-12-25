@@ -1,0 +1,54 @@
+name: Flows report build and validation
+"on":
+  push:
+    branches: [main, codex/flows-report]
+    paths:
+      - 'js/flows*.js'
+      - 'scripts/build-flows-report.mjs'
+      - 'scripts/flows-report.test.cjs'
+      - 'flows.html'
+      - 'css/flows.css'
+      - 'js/config.js'
+      - 'data/ckan/**'
+      - '.github/workflows/flows-report.yml'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: flows-report-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check syntax and calculations
+        run: |
+          node --check js/flows-core.js
+          node --check js/flows.js
+          node --check scripts/build-flows-report.mjs
+          node --test scripts/flows-report.test.cjs
+      - name: Build report from full cached sources
+        run: node scripts/build-flows-report.mjs
+      - name: Save review artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flows-report
+          path: |
+            flows.html
+            css/flows.css
+            js/flows-core.js
+            js/flows.js
+            data/ckan/flows-report.json
+      - name: Commit generated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/ckan/flows-report.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Build provider flows report"
+            git push
+          fi
