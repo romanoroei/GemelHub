@@ -135,6 +135,7 @@
   }
   function setRange(start, end, preset) {
     if (!state.data) return;
+    if (start > end) throw new Error('חודש ההתחלה חייב להיות מוקדם מחודש הסיום או זהה לו.');
     Core.periodsBetween(start, end);
     const commonFirst = Math.max(...Core.products.map(p => state.data.coverage[p.id][0]));
     if (start < commonFirst || end > state.data.latestPeriod) throw new Error('בחרו טווח בין ' + monthLabel(commonFirst) + ' לבין ' + monthLabel(state.data.latestPeriod) + '.');
