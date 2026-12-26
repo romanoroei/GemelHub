@@ -62,15 +62,16 @@ test('presets and custom month selection update the real report and ending asset
    choose('start',2026,1);choose('end',2026,9);$('range-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
    assert.equal($('start').value,'2026-01');assert.equal($('end').value,'2026-09');assert.equal($('notice').textContent,'');
    $('metric').value='assets';$('metric').dispatchEvent(new w.Event('change',{bubbles:true}));
-   const row=[...$('flows-table').tBodies[0].rows].find(r=>r.cells[1].textContent==='הפניקס');
+   const row=[...$('flows-table').tBodies[0].rows].find(r=>r.cells[0].textContent==='הפניקס');
    assert.ok([...row.cells].some(c=>c.textContent==='48,312.68'));
    assert.match($('range-label').textContent,/01\/2026.*09\/2026/);
   }finally{page.window.close();}
  }finally{f.dom.window.close();}
 });
-test('preview font is embedded WOFF2 and supports the site weight range',()=>{
+test('preview font embeds the same individual Heebo weights requested by the site',()=>{
  const css=read('css/flows-font.css');
- const fonts=[...css.matchAll(/base64,([A-Za-z0-9+/=]+)/g)];assert.equal(fonts.length,2);
+ const fonts=[...css.matchAll(/base64,([A-Za-z0-9+/=]+)/g)];assert.equal(fonts.length,12);
  for(const f of fonts)assert.equal(Buffer.from(f[1],'base64').subarray(0,4).toString(),'wOF2');
- assert.match(css,/font-weight:100 900/);assert.match(read('index.html'),/css\/style\.css/);assert.doesNotMatch(read('index.html'),/type="month"/);
+ const requested=read('index.html').match(/family=Heebo:wght@([0-9;]+)/)[1].split(';').map(Number);
+ const embedded=[...new Set([...css.matchAll(/font-weight:(\d+)/g)].map(m=>Number(m[1])))];assert.deepEqual(embedded,requested);assert.match(read('index.html'),/css\/style\.css/);assert.doesNotMatch(read('index.html'),/type="month"/);
 });
