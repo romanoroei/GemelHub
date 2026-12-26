@@ -3900,3 +3900,27 @@ body.fund-page #peers-table-wrap table.track-table tr.average-row .peer-yield-nu
     display: none !important;
   }
 }
+
+/* Match the main app's flows destination in the fund-detail navigation. */
+body.fund-page .category-action-nav .flows-tab {
+  background: #e9f6f3 !important;
+  border-color: #80b9ae !important;
+  color: #17675a !important;
+  width: 94px;
+}
+body.fund-page .mobile-category-option.flows-tab {
+  background: #e9f6f3;
+  color: #17675a;
+  text-decoration: none;
+}
+@media (min-width: 1025px) {
+  body.fund-page .category-tabs-inner {
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+  }
+}
+@media (min-width: 1025px) and (max-width: 1200px) {
+  body.fund-page .category-action-nav .cat-tab.flows-tab { width: 80px; min-width: 80px; }
+}
