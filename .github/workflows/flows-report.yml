@@ -1,0 +1,90 @@
+name: Flows report build and validation
+"on":
+  push:
+    branches: [main, codex/flows-report]
+    paths:
+      - 'js/flows*.js'
+      - 'js/app.js'
+      - 'index.html'
+      - 'css/style.css'
+      - 'scripts/flows-integration.test.cjs'
+      - 'scripts/build-flows-preview.cjs'
+      - 'scripts/flows-preview.test.cjs'
+      - 'scripts/build-flows-report.mjs'
+      - 'scripts/pension-fund-source*.mjs'
+      - 'scripts/flows-report.test.cjs'
+      - 'scripts/flows-ui.test.cjs'
+      - 'scripts/flows-trend*.test.cjs'
+      - 'css/flows-font.css'
+      - 'flows.html'
+      - 'css/flows.css'
+      - 'js/config.js'
+      - 'data/ckan/**'
+      - '.github/workflows/flows-report.yml'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: flows-report-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check syntax and calculations
+        run: |
+          node --check js/flows-core.js
+          node --check js/flows.js
+          node --check js/flows-trend.js
+          node --check js/app.js
+          node --check js/flows-month-picker.js
+          node --check scripts/build-flows-report.mjs
+          node --check scripts/pension-fund-source.mjs
+          node --test scripts/flows-report.test.cjs scripts/pension-fund-source.test.mjs scripts/flows-trend-data.test.cjs
+      - name: Check month picker and report interactions in an isolated DOM
+        run: |
+          npm install --prefix "$RUNNER_TEMP/flows-dom" --no-audit --no-fund --no-package-lock jsdom@26
+          FLOW_TEST_JSDOM="$RUNNER_TEMP/flows-dom/node_modules/jsdom" node --test scripts/flows-ui.test.cjs scripts/flows-integration.test.cjs scripts/flows-trend-ui.test.cjs
+      - name: Build report from full cached sources
+        run: node scripts/build-flows-report.mjs
+      - name: Build and validate the complete native app preview
+        run: |
+          node scripts/build-flows-preview.cjs
+          FLOW_TEST_JSDOM="$RUNNER_TEMP/flows-dom/node_modules/jsdom" node --test scripts/flows-preview.test.cjs
+      - name: Save review artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flows-report
+          path: |
+            gemelhub-flows-preview.html
+            index.html
+            flows.html
+            css/style.css
+            js/app.js
+            js/config.js
+            js/api.js
+            js/leads.js
+            js/legal.js
+            assets/gemelhub-logo-print.svg
+            assets/gemelhub-logo-transparent.svg
+            css/flows.css
+            css/flows-font.css
+            js/flows-month-picker.js
+            js/flows-core.js
+            js/flows.js
+            js/flows-trend.js
+            data/ckan/flows-report.json
+            data/ckan/pension-fund-flows.json
+      - name: Commit generated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/ckan/flows-report.json data/ckan/pension-fund-flows.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Build provider flows report"
+            git push
+          fi

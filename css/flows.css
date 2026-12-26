@@ -1,0 +1,239 @@
+/* Flow-specific layout only. Fonts, hero and category navigation use style.css. */
+#flows-section :is(button,input,select){font-family:var(--font)}
+#flows-section button{cursor:pointer}
+#flows-section button:disabled{cursor:default;opacity:.5}
+#flows-section :is(button,a,input,select,summary):focus-visible,
+#flows-section .table-scroll:focus-visible{outline:3px solid #a89752;outline-offset:3px}
+#flows-section .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:.76rem;color:#64748b}
+#flows-section .meta span{display:inline-flex;align-items:center;min-height:26px}
+#flows-section .controls{display:flex;align-items:end;flex-wrap:wrap;gap:12px;padding:12px 14px;border:1px solid #e5debf;border-radius:10px;background:#fff;box-shadow:0 2px 8px rgba(12,33,52,.05)}
+#flows-section .presets{display:flex;flex-wrap:wrap;gap:0;flex:1;align-self:center}
+#flows-section .presets button{border:1px solid #d6ca99;background:#fff;color:#52616c;min-height:32px;padding:5px 13px;font-size:.8rem;font-weight:700;line-height:1.25;margin-inline-start:-1px}
+#flows-section .presets button:first-child{border-start-start-radius:999px;border-end-start-radius:999px;margin-inline-start:0}
+#flows-section .presets button:last-child{border-start-end-radius:999px;border-end-end-radius:999px}
+#flows-section .presets button[aria-pressed=true]{position:relative;background:#0c2134;color:#f0df99;border-color:#0c2134}
+#flows-section #range-form{display:flex;align-items:end;gap:8px}
+#flows-section :is(.filters label,.flow-month-field){display:flex;flex-direction:column;gap:4px;font-size:.76rem;font-weight:500;color:#64748b}
+#flows-section :is(.filters input,.filters select,.month-trigger){height:36px;min-height:36px;border:1px solid #d6ca99;border-radius:10px;background:#fff;color:var(--blue);padding:6px 10px;font-size:.88rem}
+#flows-section .apply,#flows-section .secondary{min-height:36px;border:1px solid #d6ca99;border-radius:999px;padding:6px 15px;font-size:.8rem;font-weight:700;white-space:nowrap}
+#flows-section .apply{background:#0c2134;border-color:#0c2134;color:#f0df99}
+#flows-section .secondary{background:#fff;color:#24384a;margin-inline-start:auto}
+#flows-section .filters{display:flex;align-items:end;flex-wrap:wrap;gap:14px;width:100%;border-top:1px solid #eeeadc;padding-top:12px}
+#flows-section .filters label:has(input[type=search]){min-width:170px;max-width:280px;flex:1}
+#flows-section .filters .check{display:flex;flex-direction:row;align-items:center;gap:7px;min-height:36px;color:#52616c}
+#flows-section .check input{width:16px;height:16px;min-height:16px;accent-color:#0c2134}
+#flows-section .explanation{font-size:.83rem;line-height:1.6;margin:14px 2px 3px}
+#flows-section .source-note{font-size:.74rem;color:#73808b;line-height:1.65;margin:0 2px 14px;max-width:1120px}
+#flows-section #notice:not(:empty){padding:10px 12px;margin:10px 0;border:1px solid #e7d5a0;border-radius:9px;background:#fff9e9;font-size:.83rem;color:#765b18}
+#flows-section #notice.error{background:#fff1f2;border-color:#fecdd3;color:#9f1239}
+#flows-section .table-scroll{overflow:auto;max-height:72vh;isolation:isolate}
+#flows-section #flows-table thead button{width:100%;border:0;background:none;color:inherit;font:inherit;padding:0;line-height:1.2;min-height:24px}
+#flows-section #flows-table .positive{color:var(--green)}
+#flows-section #flows-table .negative{color:var(--red)}
+#flows-section #flows-table .missing{color:#94a3b8;font-weight:400}
+#flows-section .methodology{margin-top:16px;padding:12px 14px;border:1px solid #e5debf;border-radius:10px;background:#fff;font-size:.8rem;line-height:1.8}
+#flows-section .methodology summary{font-weight:700;cursor:pointer}
+#flows-section .methodology p{margin-top:8px;max-width:1150px}
+#flows-section .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+/* An explicit RTL month grid avoids the operating system's LTR month dialog. */
+#flows-section .flow-month-field{position:relative;min-width:154px}
+#flows-section .month-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:right;font-weight:500}
+#flows-section .month-picker[hidden]{display:none}
+#flows-section .month-picker{position:absolute;inset-block-start:calc(100% + 7px);inset-inline-start:0;z-index:100;min-width:274px;width:274px;padding:10px;border:1px solid #d6ca99;border-radius:12px;background:#fff;box-shadow:0 12px 30px rgba(12,33,52,.16);direction:rtl}
+#flows-section .month-picker-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#flows-section .month-picker-head label{flex:1}
+#flows-section .month-picker-head select{font:inherit;width:100%;min-height:34px;border:1px solid #e5debf;border-radius:8px;background:#fff;color:#24384a;padding:4px 10px;text-align:center;direction:rtl}
+#flows-section .month-picker-head button{width:32px;height:32px;border:0;border-radius:50%;background:#f6f3e9;color:#24384a;font:inherit;font-size:22px;line-height:1}
+#flows-section .month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;direction:rtl;grid-auto-flow:row}
+#flows-section .month-grid button{min-height:38px;padding:7px 4px;border:1px solid transparent;border-radius:8px;background:#fff;color:#24384a;font:inherit;font-size:.83rem}
+#flows-section .month-grid button:hover:not(:disabled){background:#f7f2e1;border-color:#d6ca99}
+#flows-section .month-grid button[aria-pressed=true]{background:#0c2134;color:#f0df99}
+#flows-section .month-grid button:disabled{opacity:.3}
+#flows-section .month-picker-close{display:block;margin-top:8px;width:100%;border:0;border-top:1px solid #eeeadc;padding:7px 0 0;background:#fff;color:#64748b;font:inherit;font-size:.76rem}
+/* Same shell, cards and table styles as every other in-app category. */
+#flows-section{width:100%;min-width:0}
+#flows-tracks-container{display:grid;grid-template-columns:1fr;gap:14px}
+#flows-section .track-header-controls{gap:12px;flex-wrap:wrap}
+#flows-section .track-table-wrapper{max-height:72vh;overflow:auto}
+#flows-section .track-table{min-width:690px}
+#flows-section .track-table thead button{font:inherit;color:inherit;width:100%;min-height:24px;border:0;background:none;padding:0}
+#flows-section .track-table:has(thead tr:nth-child(2)){min-width:2200px;table-layout:auto}
+#flows-section .track-table thead tr:nth-child(2) th{position:static}
+#flows-section .track-table:has(thead tr:nth-child(2)) :is(th,td){min-width:100px}
+#flows-section .track-table :is(.positive,.positive .yield-number){color:var(--green)}
+#flows-section .track-table :is(.negative,.negative .yield-number){color:var(--red)}
+#flows-section .track-table .missing{color:var(--gray-400)}
+body.flows-active .title-search-bar :is(.hero-search,.display-options-toggle,#sidebar-toggle-btn,#custom-range-entry,#advanced-search-open-btn){display:none!important}
+body.flows-active .title-search-bar .tsb-page-title{display:inline-flex!important}
+.category-action-nav .flows-tab{background:#e9f6f3!important;border-color:#80b9ae!important;color:#17675a!important;width:94px}
+.category-tabs-inner .category-action-nav .cat-tab.flows-tab.active:not(.h2h-tab){background:linear-gradient(135deg,#12574d,#237d6f)!important;border-color:#12574d!important;color:#fff!important}
+.category-tabs-inner .category-action-nav .cat-tab.flows-tab.active:not(.h2h-tab)::after{background:#bde4d7!important}
+.mobile-product-category.flows-tab{color:#17675a;background:#e9f6f3}
+.mobile-product-category.flows-tab.is-active{color:#12574d;background:#d8eee7}
+@media(max-width:1024px){
+ #flows-section{padding-top:calc(var(--mobile-track-logo-h,52px) + 50px)}
+ #flows-section .controls{padding:12px;gap:12px}
+ #flows-section .presets{width:100%;flex:auto;flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px}
+ #flows-section .presets button{flex:0 0 auto;min-height:36px;padding-inline:10px}
+ #flows-section #range-form{width:100%;flex-wrap:wrap;gap:8px}
+ #flows-section .flow-month-field{flex:1;min-width:120px}
+ #flows-section #range-form .apply{width:100%}
+ #flows-section .month-picker{width:264px;min-width:264px}
+ #flows-section .flow-month-field:nth-child(2) .month-picker{inset-inline-start:auto;inset-inline-end:0}
+ #flows-section .filters{gap:10px}
+ #flows-section .filters label:has(input[type=search]){max-width:none;min-width:130px}
+ #flows-section .filters>label:not(.check){flex:1}
+ #flows-section .filters .check,#flows-section .secondary{width:100%;margin:0}
+ #flows-section :is(.filters input,.filters select,.month-trigger){font-size:16px;min-height:40px;height:40px}
+}
+@media print{#flows-section :is(.controls,.methodology,.table-footnote,#flows-mobile-header){display:none}#flows-section .track-table-wrapper{overflow:visible;max-height:none}}
+
+#flows-section #flows-table tbody td:nth-child(n+3),#flows-section #flows-table tfoot td:nth-child(n+3),#flows-section #flows-table thead tr:first-child th:nth-child(n+3){min-width:110px!important;width:auto!important;max-width:none!important}
+#flows-section #flows-table.flow-detail thead tr:nth-child(2) th{min-width:100px!important;width:100px!important;max-width:none!important;right:auto!important;position:static!important}
+
+/* One report: use the native single-column context at every desktop width. */
+#flows-section #flows-tracks-container{
+  width:100%;
+  max-width:none;
+  min-width:0;
+  grid-template-columns:minmax(0,1fr)!important;
+}
+#flows-section #flows-tracks-container>.track-block{
+  grid-column:1 / -1;
+  width:100%;
+  max-width:none;
+  min-width:0;
+}
+#flows-section #flows-table:not(.flow-detail){width:100%!important}
+/* The comparison gap mask has no table-header gap to cover in this screen. */
+body.flows-active::before{content:none!important;display:none!important}
+body.flows-active .mobile-sticky-thead-clone{display:none!important}
+
+/* This single table scrolls horizontally; its headings stay in document flow. */
+#flows-section #flows-tracks-container .track-header{position:static!important;top:auto!important;transform:none!important}
+#flows-section #flows-tracks-container .track-table-wrapper{
+  overflow-x:auto!important;
+  overflow-y:visible!important;
+  max-height:none!important;
+  -webkit-overflow-scrolling:touch;
+}
+#flows-section #flows-table{
+  display:table!important;
+  width:100%!important;
+  min-width:840px!important;
+  max-width:none!important;
+  table-layout:fixed!important;
+}
+#flows-section #flows-table thead{display:table-header-group!important;position:static!important;top:auto!important;transform:none!important}
+#flows-section #flows-table tbody{display:table-row-group!important}
+#flows-section #flows-table tfoot{display:table-footer-group!important}
+#flows-section #flows-table tr{display:table-row!important;position:static!important;top:auto!important;transform:none!important}
+#flows-section #flows-table th,
+#flows-section #flows-table td{
+  display:table-cell!important;
+  position:static!important;
+  top:auto!important;
+  right:auto!important;
+  left:auto!important;
+  transform:none!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:none!important;
+  white-space:nowrap!important;
+}
+#flows-section #flows-table thead tr:first-child>th:first-child,
+#flows-section #flows-table tbody tr>td:first-child,
+#flows-section #flows-table tfoot tr>td:first-child{
+  position:sticky!important;
+  top:auto!important;
+  right:0!important;
+  left:auto!important;
+  width:180px!important;
+  min-width:180px!important;
+  max-width:180px!important;
+  z-index:3;
+  background:#fff!important;
+  text-align:right!important;
+  border-inline-end:1px solid #e5debf;
+}
+#flows-section #flows-table thead tr:first-child>th:first-child{z-index:5;background:#fefce8!important}
+#flows-section #flows-table tfoot tr>td:first-child{background:#fefce8!important;color:var(--gray-800,#1e293b)!important}
+#flows-section #flows-table .provider-cell{display:flex!important;grid-template-columns:none!important;min-width:0!important}
+#flows-section #flows-table .prov-name{overflow:hidden;text-overflow:ellipsis}
+#flows-section #flows-table :is(.yield-value-wrap,.yield-number-shell){padding-block:0!important;min-height:0!important}
+#flows-section #flows-table.flow-detail{min-width:2400px!important}
+#flows-section #flows-table.flow-detail thead tr:nth-child(2)>th{
+  position:static!important;top:auto!important;right:auto!important;min-width:100px!important;width:auto!important;
+}
+
+/* Metric columns are centered independently of the site's provider-column rules. */
+#flows-section #flows-table .flow-provider-column{width:180px}
+#flows-section #flows-table :is(.flow-metric,th[data-product]){text-align:center!important}
+#flows-section #flows-table .flow-metric :is(.yield-value-wrap,.yield-number-shell){
+  display:inline-flex!important;
+  width:100%!important;
+  justify-content:center!important;
+  text-align:center!important;
+  margin-inline:0!important;
+}
+/* Continuous product bands and dividers in the expanded report. */
+#flows-section #flows-table [data-product="gemel"]{--flow-band:#eaf2f9;--flow-band-cell:#f8fbfd;--flow-divider:#7a9bb5}
+#flows-section #flows-table [data-product="study"]{--flow-band:#edf5e9;--flow-band-cell:#fafcf8;--flow-divider:#8aaa73}
+#flows-section #flows-table [data-product="investment"]{--flow-band:#fff4d8;--flow-band-cell:#fffdf7;--flow-divider:#c2a45b}
+#flows-section #flows-table [data-product="pension"]{--flow-band:#f0eaf7;--flow-band-cell:#fcfafe;--flow-divider:#a18ab8}
+#flows-section #flows-table.flow-detail thead th[data-product]{
+  background:var(--flow-band,#f4f1e4)!important;
+  border-bottom:1px solid var(--flow-divider,#c9b772)!important;
+}
+#flows-section #flows-table.flow-detail .flow-product-group{
+  border-bottom:2px solid var(--flow-divider,#c9b772)!important;
+  padding-block:10px!important;
+}
+#flows-section #flows-table.flow-detail .flow-group-start{
+  border-inline-start:3px solid var(--flow-divider,#c9b772)!important;
+}
+#flows-section #flows-table.flow-detail tbody .flow-metric{background:var(--flow-band-cell,#fff)!important}
+
+/* Transient trend card: table layout and approved typography remain unchanged. */
+#flows-section #flows-table td[data-metric]{cursor:pointer}
+#flows-section #flows-table .flow-trend-active{box-shadow:inset 0 0 0 2px #9a8748}
+.flow-trend-popover[hidden]{display:none!important}
+.flow-trend-popover{
+  position:fixed;z-index:12000;width:540px;max-width:calc(100vw - 24px);
+  max-height:calc(100dvh - 24px);overflow:auto;padding:16px;
+  border:1px solid #d6ca99;border-radius:14px;background:#fff;color:#24384a;
+  box-shadow:0 14px 48px rgba(12,33,52,.22);direction:rtl;
+  font-family:var(--font,'Heebo',Arial,sans-serif);font-size:13px;line-height:1.5;
+}
+.flow-trend-head{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.flow-trend-head h3{font:inherit;font-size:16px;font-weight:800;line-height:1.35;margin:0;color:#0c2134}
+.flow-trend-subtitle{margin:3px 0 0;font-weight:600}
+.flow-trend-close{flex:0 0 30px;width:30px;height:30px;padding:0;border:1px solid #e5debf;border-radius:50%;background:#fff;color:#52616c;font:inherit;font-size:22px;line-height:1;cursor:pointer}
+.flow-trend-range{margin:8px 0 12px;color:#73808b;font-size:11px}
+.flow-trend-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.flow-trend-stat{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid #ece6d2;border-radius:10px;background:#fbfaf5;min-width:0}
+.flow-trend-stat>span{font-size:11px;color:#64748b}
+.flow-trend-stat strong{font-size:20px;line-height:1.3;font-weight:800;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.flow-trend-stat small{font-size:11px;color:#64748b}
+.flow-trend-stat .is-negative{color:#c84145}
+.flow-trend-stat .is-positive{color:#24826e}
+.flow-trend-chart{direction:ltr}
+.flow-trend-chart svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--font,'Heebo',Arial,sans-serif)}
+.flow-trend-grid{stroke:#e6e9eb;stroke-width:1}
+.flow-trend-zero{stroke:#8493a1;stroke-width:1.2}
+.flow-trend-axis{fill:#64748b;font-size:9px}
+.flow-trend-year{fill:#8493a1;font-size:8px}
+.flow-trend-bar.balance{fill:#19354d}
+.flow-trend-bar.positive{fill:#24826e}
+.flow-trend-bar.negative{fill:#c84145}
+.flow-trend-chart g:focus-visible{outline:2px solid #b79a3f;outline-offset:2px}
+.flow-trend-chart g:hover .flow-trend-bar,.flow-trend-chart g:focus .flow-trend-bar{opacity:.72}
+.flow-trend-readout{margin:0;text-align:center;min-height:22px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.flow-trend-note{margin:10px 0 0;padding-top:10px;border-top:1px solid #ece6d2;color:#73808b;font-size:11px}
+@media(max-width:700px){
+ .flow-trend-popover{left:12px!important;right:12px!important;bottom:12px!important;top:auto!important;width:auto!important;padding:14px}
+ .flow-trend-head h3{font-size:15px}
+ .flow-trend-stat{padding:9px}
+ .flow-trend-stat strong{font-size:18px}
+}
+@media print{.flow-trend-popover{display:none!important}}
