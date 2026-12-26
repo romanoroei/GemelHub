@@ -4,6 +4,7 @@
   const Core = FlowReportCore;
   const $ = id => document.getElementById(id);
   const table = $('flows-table');
+  if (!table) return;
   const monthPickers = ['start','end'].map(id => FlowMonthPicker.create({input:$(id),trigger:$(id+'-trigger'),panel:$(id+'-picker'),display:$(id+'-display')}));
   const format = new Intl.NumberFormat('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const state = { data: null, start: null, end: null, metric: 'transfers', sort: { product: null, index: 0, direction: -1 }, report: null };
@@ -67,9 +68,12 @@
   }
   function renderTable() {
     const visible = metrics(), detailed = visible.length > 1;
+    table.classList.toggle('flow-detail',detailed);
     const head = table.tHead;
     head.replaceChildren();
     const first = head.insertRow();
+    const rank = document.createElement('th');
+    rank.scope = 'col'; rank.textContent = '#'; if (detailed) rank.rowSpan = 2; first.append(rank);
     const name = document.createElement('th');
     name.scope = 'col';
     if (detailed) name.rowSpan = 2;
@@ -97,27 +101,45 @@
     table.tBodies[0].replaceChildren();
     table.tFoot.replaceChildren();
     const appendRow = (entry, section) => {
-      const row = section.insertRow(), label = document.createElement('th');
+      const row = section.insertRow(), label = document.createElement('td');
+      const isTotal = section === table.tFoot;
+      if (isTotal) row.className = 'average-row';
+      const rank = row.insertCell(); rank.className = 'rank-cell';
+      rank.textContent = isTotal ? '' : String(section.rows.length);
       label.scope = 'row';
-      label.textContent = entry.label;
+      if (isTotal) label.textContent = entry.label;
+      else {
+        const provider = document.createElement('div'); provider.className = 'provider-cell';
+        const name = document.createElement('div'); name.className = 'prov-name';
+        const text = document.createElement('span'); text.className = 'prov-name-text'; text.textContent = entry.label;
+        if (typeof CONFIG !== 'undefined' && CONFIG.PROVIDER_COLORS?.[entry.label]) name.style.color = CONFIG.PROVIDER_COLORS[entry.label];
+        name.append(text);provider.append(name);label.append(provider);
+      }
       row.append(label);
       for (const product of Core.products) for (const metric of visible) {
         const cell = row.insertCell(), value = valueFor(entry, product.id, metric.index);
+        cell.className = 'yield-cell';
         if (value === null) {
-          cell.textContent = '—'; cell.className = 'missing';
+          cell.textContent = '—'; cell.classList.add('missing');
           cell.title = state.report.missingMonths[product.id].length ? 'חסרים חודשי דיווח למוצר בתקופה זו' :
             entry.products[product.id] ? 'חלק מנתוני המדד חסרים בתקופה זו' : 'אין נתונים לגוף ולמוצר בתקופה זו';
         } else {
           const rounded = Math.abs(value) < 0.05 ? 0 : value;
-          cell.textContent = format.format(rounded);
-          if (metric.id === 'transfers' || metric.id === 'net') cell.className = rounded < 0 ? 'negative' : rounded > 0 ? 'positive' : '';
+          if (isTotal) cell.textContent = format.format(rounded);
+          else {
+            const wrap=document.createElement('span');wrap.className='yield-value-wrap';
+            const shell=document.createElement('span');shell.className='yield-number-shell';
+            const number=document.createElement('span');number.className='yield-number';number.textContent=format.format(rounded);
+            shell.append(number);wrap.append(shell);cell.append(wrap);
+          }
+          if (metric.id === 'transfers' || metric.id === 'net') cell.classList.add(rounded < 0 ? 'negative' : rounded > 0 ? 'positive' : 'neutral');
         }
       }
     };
     const rows = sortedRows();
     if (!rows.length) {
       const cell = table.tBodies[0].insertRow().insertCell();
-      cell.colSpan = 1 + Core.products.length * visible.length;
+      cell.colSpan = 2 + Core.products.length * visible.length;
       cell.textContent = 'לא נמצאו נתונים התואמים לטווח ולסינון שנבחרו.';
     } else {
       rows.forEach(row => appendRow(row, table.tBodies[0]));
@@ -133,7 +155,7 @@
     notice(missing.length ? 'חסרים חודשי דיווח עבור ' + missing.map(p => p.label).join(', ') + '. הסכומים החלקיים של מוצרים אלה אינם מוצגים.' : '');
     $('metric-description').textContent = descriptions[state.metric];
     const label = state.metric === 'detail' ? 'כל המדדים' : Core.metrics.find(m => m.id === state.metric).label;
-    $('table-title').textContent = label + ' לפי גוף מנהל';
+    $('table-title').textContent = label;
     $('range-label').textContent = monthLabel(state.start) + ' – ' + monthLabel(state.end) + ' · ' + state.report.months + ' חודשי דיווח · מיליוני ₪';
     table.caption.textContent = label + ', ' + $('range-label').textContent;
     renderTable();
@@ -149,8 +171,11 @@
     monthPickers.forEach(picker => picker.sync());
     document.querySelectorAll('[data-period]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.period === preset)));
     render();
-    const params = new URLSearchParams({ start: String(start), end: String(end), metric: state.metric });
-    history.replaceState(null, '', location.pathname + '?' + params);
+    if (new URLSearchParams(location.search).get('app') === 'flows') {
+      const url = new URL(location.href);
+      url.searchParams.set('start',String(start));url.searchParams.set('end',String(end));url.searchParams.set('metric',state.metric);
+      history.replaceState({app:'flows'},'',url.toString());
+    }
   }
   function exportCsv() {
     if (!state.report || !state.report.rows.length) return;
@@ -195,6 +220,7 @@
   $('search').addEventListener('input', render);
   $('sector').addEventListener('change', render);
   $('export').addEventListener('click', exportCsv);
+  let loading = null;
   async function load() {
     try {
       const response = await fetch('data/ckan/flows-report.json', { cache: 'no-cache' });
@@ -228,5 +254,11 @@
       console.error('Flow report load failed', error);
     }
   }
-  load();
+  window.FlowReport = {
+    open() {
+      if (state.data) { setRange(state.start,state.end,document.querySelector('[data-period][aria-pressed=true]')?.dataset.period); return Promise.resolve(); }
+      if (!loading) loading = load().finally(() => { loading = null; });
+      return loading;
+    }
+  };
 })();
