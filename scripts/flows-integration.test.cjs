@@ -26,7 +26,7 @@ test('flows opens inside the real app shell, preserves footer, and follows head-
  try{
   const footer=w.document.querySelector('.site-footer').outerHTML;
   const app=read('js/app.js').split("document.addEventListener('DOMContentLoaded',")[0];
-  w.eval(read('js/config.js')+'\n'+read('js/api.js')+'\n'+read('js/flows-core.js')+'\n'+read('js/flows-month-picker.js')+'\n'+read('js/flows.js')+'\n'+app+'\nwindow.TestApp=App;');
+  w.eval(read('js/config.js')+'\n'+read('js/leads.js')+'\n'+read('js/api.js')+'\n'+read('js/flows-core.js')+'\n'+read('js/flows-month-picker.js')+'\n'+read('js/flows.js')+'\n'+app+'\nwindow.TestApp=App;');
   await w.TestApp.init();await w.FlowReport.open();
   const d=w.document,flows=d.getElementById('flows-section');
   assert.equal(flows.style.display,'block');assert.equal(d.getElementById('compare-section').style.display,'none');
