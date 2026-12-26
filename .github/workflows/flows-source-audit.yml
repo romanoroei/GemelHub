@@ -17,15 +17,13 @@ jobs:
           node <<'NODE'
           (async()=>{
           const base='https://pensyanet.cma.gov.il';
-          const response=await fetch(base+'/Parameters/ExternalReport?populationID=1&entityID=168',{signal:AbortSignal.timeout(25000)});
+          const response=await fetch(base+'/Parameters/Index',{signal:AbortSignal.timeout(25000)});
           const html=await response.text();
-          console.log('PAGE',response.status,html.length);
-          const scripts=[...html.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(x=>x[1]);
-          console.log('SCRIPTS',JSON.stringify(scripts));
-          console.log('SERVER_CONTEXT',JSON.stringify(html.split('\n').filter(l=>/serverVM|ServerVM|appRoot|setDataSource|setServer|vm =|viewModel/i.test(l)&&!l.includes('<img'))));
-          for(const script of ['/Scripts/App/core.js','/Scripts/App/ViewModels/ParametersVM.js']){
-            const text=await (await fetch(base+script,{signal:AbortSignal.timeout(20000)})).text();
-            console.log('FULL_SCRIPT',script,JSON.stringify(text));
-          }
+          const m=html.match(/var serverVM = JSON.parse\\('([\\s\\S]*?)'\\);/);
+          if(!m)throw Error('No server view model');
+          const raw=m[1].replace(/\\\\'/g,"'").replace(/\\\\\\\\/g,'\\\\');
+          const vm=JSON.parse(raw);
+          console.log('PARAMETERS_VM',JSON.stringify(vm,(k,v)=>Array.isArray(v)&&v.length>3?{length:v.length,first:v.slice(0,2)}:v));
+          console.log('BASIC_SOURCE',JSON.stringify(await (await fetch(base+'/Scripts/App/ViewModels/BasicSearchVM.js')).text()));
           })().catch(e=>{console.error(e);process.exitCode=1})
           NODE
