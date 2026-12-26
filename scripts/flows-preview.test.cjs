@@ -34,5 +34,9 @@ test('the delivered self-contained preview boots the real app shell even with op
   assert.match(d.getElementById('table-title').textContent,/ניוד נטו/);
   assert.match(d.querySelector('#flows-table thead th:first-child').textContent,/גוף מנהל/);
   assert.ok(d.querySelectorAll('.category-primary-nav [data-cat]').length>=8);
+  const cell=d.querySelector('#flows-table tbody td[data-metric]');cell.click();
+  const popup=d.getElementById('flow-trend-popover');assert.equal(popup.hidden,false);
+  assert.equal(popup.querySelectorAll('[data-trend-period]').length,12);
+  popup.querySelector('button').click();assert.equal(popup.hidden,true);
  }finally{dom.window.close();}
 });
