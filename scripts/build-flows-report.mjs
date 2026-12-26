@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
+import { syncPensionFundFlows } from './pension-fund-source.mjs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,7 @@ const require = createRequire(import.meta.url);
 const Core = require('../js/flows-core.js');
 
 export async function buildFlowReportFile(repoRoot = root) {
+  await syncPensionFundFlows(repoRoot);
   const context = {};
   vm.runInNewContext(await fs.readFile(path.join(repoRoot, 'js/config.js'), 'utf8') +
     ';globalThis.providerName=getProviderDisplayName;globalThis.allowed=CONFIG.ALLOWED_PROVIDERS;', context);
@@ -38,14 +40,20 @@ export async function buildFlowReportFile(repoRoot = root) {
       if (!names.length) throw new Error('Missing gemel historical shards');
       for (const name of names) add(JSON.parse(await fs.readFile(path.join(archiveDir, name), 'utf8')), family);
     } else {
-      const archive = JSON.parse(await fs.readFile(path.join(dir, 'pension-1999-2022.json'), 'utf8'));
-      add(archive.records, family);
+      const official = JSON.parse(await fs.readFile(path.join(dir, 'pension-fund-flows.json'), 'utf8'));
+      if (official.schema !== 1 || official.reportingLevel !== 'fund' || official.unit !== 'NIS_MILLIONS') {
+        throw new Error('Invalid official pension fund cashflow cache');
+      }
+      add(official.records, family);
+      continue; // Never fall back to investment-track cashflows.
     }
     add(JSON.parse(await fs.readFile(path.join(dir, family + '-2023.json'), 'utf8')).records, family);
     add(currents[family].records, family);
   }
   const data = collector.finish();
   data.source = 'רשות שוק ההון — גמל נט ופנסיה נט';
+  data.pensionReportingLevel = 'fund';
+  data.pensionCashflowSource = 'Official PensionNet fund-level XML (HAAVAROT_BEIN_HAKRANOT)';
   data.minimumPeriod = minimumPeriod;
   data.latestPeriod = Core.latestCommonPeriod(data);
   if (!data.latestPeriod) throw new Error('No common reporting month');
