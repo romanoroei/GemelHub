@@ -23,11 +23,9 @@ jobs:
           const scripts=[...html.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(x=>x[1]);
           console.log('SCRIPTS',JSON.stringify(scripts));
           console.log('PAGE_EXPORT_CONTEXT',html.split('\n').filter(l=>/xml|excel|Export|download|form |ReportType|period|Period/i.test(l)).join('\n').slice(0,24000));
-          for(const script of scripts.filter(s=>!/jquery|kendo|bootstrap|modernizr|jvectormap/i.test(s))){
-            try{const url=new URL(script,base);const text=await (await fetch(url,{signal:AbortSignal.timeout(15000)})).text();
-            const hits=[...text.matchAll(/(?:xml|excel|download|ReportRedirect|Export|ExternalReport|XmlMainReportType|GetReport)/gi)].slice(0,30).map(m=>text.slice(Math.max(0,m.index-180),m.index+350));
-            if(hits.length)console.log('SCRIPT',script,JSON.stringify(hits));
-            }catch(e){console.log('SCRIPT_ERROR',script,e.message)}
+          for(const script of ['/Scripts/App/externalReport.js','/Scripts/App/parameters.js','/Scripts/App/ViewModels/XmlExportVM.js']){
+            const text=await (await fetch(base+script,{signal:AbortSignal.timeout(20000)})).text();
+            console.log('FULL_SCRIPT',script,JSON.stringify(text));
           }
           })().catch(e=>{console.error(e);process.exitCode=1})
           NODE
