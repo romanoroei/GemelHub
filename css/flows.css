@@ -237,3 +237,28 @@ body.flows-active .mobile-sticky-thead-clone{display:none!important}
  .flow-trend-stat strong{font-size:18px}
 }
 @media print{.flow-trend-popover{display:none!important}}
+
+/* Explicit column geometry keeps two-tier product headings aligned in RTL. */
+#flows-section #flows-table.flow-detail {
+  width:2980px!important;
+  min-width:2980px!important;
+  table-layout:fixed!important;
+  border-collapse:collapse!important;
+}
+#flows-section #flows-table.flow-detail col[data-product] {width:140px!important}
+#flows-section #flows-table.flow-detail col.flow-provider-column {width:180px!important}
+#flows-section #flows-table.flow-detail thead th.flow-product-group {
+  width:700px!important;min-width:700px!important;max-width:700px!important;
+  box-sizing:border-box!important;
+}
+#flows-section #flows-table.flow-detail thead tr:nth-child(2)>th,
+#flows-section #flows-table.flow-detail tbody td.flow-metric,
+#flows-section #flows-table.flow-detail tfoot td.flow-metric {
+  width:140px!important;min-width:140px!important;max-width:140px!important;
+  box-sizing:border-box!important;
+}
+#flows-section #flows-table .flow-row-total {
+  text-align:center!important;
+  background:#f7f1df!important;
+  border-inline-start:2px solid #b9a35c!important;
+}
