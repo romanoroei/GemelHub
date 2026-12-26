@@ -25,8 +25,8 @@ jobs:
           let vm;try{vm=JSON.parse(raw);}catch(e){console.log('RAW_CONTEXT',JSON.stringify(m[1].slice(4000,4300)),JSON.stringify(raw.slice(4000,4300)));throw e;}
           console.log('PARAMETERS_VM',JSON.stringify(vm,(k,v)=>Array.isArray(v)&&v.length>3?{length:v.length,first:v.slice(0,2)}:v));
           console.log('FUND_SHAPE',html.slice(Math.max(0,html.indexOf('"FundID":168')-120),html.indexOf('"FundID":168')+600));
-          vm.BasicSearchVM.SelectedFunds=[{FundID:168,PopulationID:1,CategoryID:1,CategoryIDs:[1],IsGroup:false,FundName:'מנורה מבטחים פנסיה'}];
-          vm.BasicSearchVM.SelectedCategoryID=1;
+          vm.BasicSearchVM.SelectedFunds=[{FundID:168,PopulationID:1,CategoryID:50,CategoryIDs:[],IsGroup:false,FundName:'מנורה מבטחים פנסיה'}];
+          vm.BasicSearchVM.SelectedCategoryID=50;
           vm.ReportStartDate='2026-11-01T00:00:00';vm.ReportEndDate='2026-11-01T00:00:00';
           vm.IsCustomReportDates=true;vm.IsFromXMLDownloadButton=true;vm.LastParametersTab=0;
           vm.XmlExportVM={SelectedMainReportType:1,SelectedReportType:1};
@@ -34,6 +34,6 @@ jobs:
           const result=await fetch(base+'/Parameters/ExportToXML',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',cookie:cookies},body:new URLSearchParams({vm:JSON.stringify(vm)}),signal:AbortSignal.timeout(60000)});
           const bytes=await result.arrayBuffer();const utf8=new TextDecoder().decode(bytes);
           const xml=utf8.includes('\uFFFD')?new TextDecoder('windows-1255').decode(bytes):utf8;
-          console.log('MONTH_XML',result.status,JSON.stringify(xml.slice(0,16000)));
+          console.log('MONTH_XML',result.status,result.url,JSON.stringify(xml.slice(0,16000)));
           })().catch(e=>{console.error(e);process.exitCode=1})
           NODE
