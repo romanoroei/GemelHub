@@ -1,4 +1,4 @@
-name: Validate the complete native GemelHub preview
+name: Validate wide report headings and scroll behavior
 "on":
   push:
     branches: [codex/flows-source-audit]
@@ -13,8 +13,9 @@ jobs:
         with: {ref: 'codex/flows-report'}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - name: Build and execute the exact preview entry point
+      - name: Check native table typography, scrolling and the delivered preview
         run: |
           npm install --prefix "$RUNNER_TEMP/flows-dom" --no-audit --no-fund --no-package-lock jsdom@26
+          FLOW_TEST_JSDOM="$RUNNER_TEMP/flows-dom/node_modules/jsdom" node --test scripts/flows-ui.test.cjs scripts/flows-integration.test.cjs
           node scripts/build-flows-preview.cjs
           FLOW_TEST_JSDOM="$RUNNER_TEMP/flows-dom/node_modules/jsdom" node --test scripts/flows-preview.test.cjs
