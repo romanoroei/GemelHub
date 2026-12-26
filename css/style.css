@@ -24943,3 +24943,11 @@ body:not(.sb-printing) .sandbox-invest-control .sandbox-invest-input {
 body.sb-printing .sandbox-amount-lock-btn { display: none !important; }
 tr.sb-row-hidden .sandbox-amount-lock-btn { opacity: .35; }
 @media print { .sandbox-amount-lock-btn { display: none !important; } }
+
+/* Shared heading/table family, including explicit fallback for embedded previews. */
+.hero-title,.tsb-page-title,.cat-tab,
+.track-label,.track-category,.track-name,
+table.track-table,table.track-table th,table.track-table td,table.track-table button,
+tr.average-row td,.site-footer{
+  font-family:var(--font,'Heebo',Arial,sans-serif)!important;
+}
