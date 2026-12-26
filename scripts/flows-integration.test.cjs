@@ -66,6 +66,18 @@ test('flows opens inside the real app shell, preserves footer, and follows head-
   reference.replaceChildren();
   const layout=d.createElement('style');layout.textContent=read('css/flows.css');d.head.append(layout);
   assert.equal(w.getComputedStyle(d.getElementById('flows-tracks-container')).gridTemplateColumns,'minmax(0,1fr)');
+  const table=d.getElementById('flows-table'),heading=table.tHead.rows[0];
+  assert.match(heading.cells[0].textContent,/גוף מנהל/);
+  assert.equal(table.tBodies[0].rows[0].cells.length,5);
+  assert.equal(w.getComputedStyle(table.tHead).position,'static');
+  assert.equal(w.getComputedStyle(heading.cells[1]).position,'static');
+  assert.equal(w.getComputedStyle(heading.cells[1]).top,'auto');
+  assert.equal(w.getComputedStyle(heading.cells[0]).position,'sticky');
+  assert.equal(w.getComputedStyle(heading.cells[0]).right,'0px');
+  assert.equal(w.getComputedStyle(heading.cells[0]).top,'auto');
+  assert.equal(w.getComputedStyle(table.tBodies[0].rows[0].cells[0]).position,'sticky');
+  assert.equal(w.getComputedStyle(d.querySelector('#flows-section .track-table-wrapper')).overflowX,'auto');
+  assert.equal(w.getComputedStyle(d.querySelector('#flows-section .track-table-wrapper')).maxHeight,'none');
 
   // Native tab switching hides this section and returning restores its controls/data.
   d.querySelector('.category-action-nav [data-cat="sandbox"]').click();
@@ -80,6 +92,6 @@ test('report headings and totals have no independent font size, weight, or famil
  for(const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
   if(/(?:track-name|track-header|average-row|tfoot|yield-number|prov-name)/.test(m[1]))assert.doesNotMatch(m[2],/font-(?:family|size|weight|style)\s*:/,m[1]);
  }
- const html=read('index.html');assert.match(html,/js\/flows.js\?v=5[\s\S]*js\/app.js/);
+ const html=read('index.html');assert.match(html,/js\/flows.js\?v=7[\s\S]*js\/app.js/);
  const ids=[...html.matchAll(/id="([^"]+)"/g)].map(m=>m[1]);for(const id of ['flows-section','flows-table','category-tabs','hero-main-title'])assert.equal(ids.filter(v=>v===id).length,1);
 });
