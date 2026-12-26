@@ -33,6 +33,7 @@ export async function buildFlowReportFile(repoRoot = root) {
   function add(records, family) {
     collector.add(records.filter(r => Number(r.REPORT_PERIOD) >= minimumPeriod && Number(r.REPORT_PERIOD) <= latest), family);
   }
+  let pensionSourceFetchedAt = null;
   for (const family of ['gemel', 'pension']) {
     if (family === 'gemel') {
       const archiveDir = path.join(dir, 'gemel-1999-2022');
@@ -44,6 +45,7 @@ export async function buildFlowReportFile(repoRoot = root) {
       if (official.schema !== 2 || official.reportingLevel !== 'fund' || official.unit !== 'NIS_MILLIONS') {
         throw new Error('Invalid official pension fund cashflow cache');
       }
+      pensionSourceFetchedAt = official.fetchedAt;
       add(official.records, family);
       continue; // Never fall back to investment-track cashflows.
     }
@@ -54,7 +56,7 @@ export async function buildFlowReportFile(repoRoot = root) {
   data.source = 'רשות שוק ההון — גמל נט ופנסיה נט';
   data.pensionReportingLevel = 'fund';
   data.assetValuation = 'End of selected reporting month; never sum monthly asset balances';
-  data.sourceFetchedAt = {gemel:currents.gemel.fetched_at,pension:currents.pension.fetched_at};
+  data.sourceFetchedAt = {gemel:currents.gemel.fetched_at,pension:pensionSourceFetchedAt};
   data.pensionCashflowSource = 'Official PensionNet parent-fund monthly report; displayed totals verified; annual XML audited';
   data.minimumPeriod = minimumPeriod;
   data.latestPeriod = Core.latestCommonPeriod(data);
