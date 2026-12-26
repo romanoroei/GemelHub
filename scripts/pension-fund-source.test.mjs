@@ -51,3 +51,18 @@ test('monthly fund report must reconcile against independent annual XML',()=>{
   assert.throws(()=>parseMonthlyFundReport(table,168,2026,row({HAAVAROT_BEIN_HAKRANOT:183.51})),/does not reconcile/);
   assert.throws(()=>parseMonthlyFundReport('<html>Loading</html>',168,2026,row()),/not rendered/);
 });
+
+test('closed historical fund uses verified closure identity and displayed report total when annual XML is empty',()=>{
+  const tr=cells=>'<tr>'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+  const numeric=['229.11','-675.87','707.30','1612.28','0','0','0','0','2026'];
+  const html='<p>מנורה 20/11/2026 תאריך סיום פעילות 168 מספר קרן</p><table>'+
+    tr(['מנורה פנסיה וגמל','חברה מנהלת'])+tr(['מנורה החזקות','תאגיד שולט'])+
+    tr([...numeric,'נובמבר'])+tr([...numeric,'סה&quot;כ'])+'</table>';
+  const entity={EntityID:168,EntityName:'מנורה'};
+  const parsed=parseMonthlyFundReport(html,168,2026,'<ROWSET></ROWSET>',{entity});
+  assert.equal(parsed.validation.reconciliation,'closed-fund-monthly-report-total');
+  assert.equal(parsed.records[0].MSHICHOT_LLO_HAAVAROT,707.30);
+  assert.throws(()=>parseMonthlyFundReport(html,168,2026,'<ROWSET></ROWSET>'),/verified closed-fund/);
+  assert.throws(()=>parseMonthlyFundReport(html.replace('168 מספר קרן','170 מספר קרן'),168,2026,'<ROWSET/>',{entity}),/verified closed-fund/);
+  assert.throws(()=>parseMonthlyFundReport(html.replace('20/11/2026','20/11/2025'),168,2026,'<ROWSET/>',{entity}),/verified closed-fund/);
+});
