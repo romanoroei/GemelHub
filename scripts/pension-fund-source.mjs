@@ -38,6 +38,8 @@ export function parseFundXml(xml, period, expectedIds) {
       if (n === null) throw new Error('Missing official ' + field + ' for fund ' + id);
       record[field] = n;
     }
+    record.TOTAL_ASSETS = Core.number(source.YITRAT_NCHASIM_LSOF_TKUFA);
+    if (record.TOTAL_ASSETS === null) throw new Error('Missing official fund assets ' + id);
     if (!record.FUND_NAME || !record.MANAGING_CORPORATION) throw new Error('Missing official fund identity');
     const balance = record.HAFKADOT_LLO_HAAVAROT - record.MSHICHOT_LLO_HAAVAROT + record.HAAVAROT_BEIN_HAKRANOT;
     if (Math.abs(balance - record.TZVIRA_NETO) > 0.10) throw new Error('Official cashflow balance mismatch for fund ' + id);
@@ -153,11 +155,13 @@ export function parseMonthlyFundReport(html, fundId, year, annualXml, context = 
     }
     if (found.has(period)) throw new Error('Duplicate official fund month ' + period);
     const [net,transfers,withdrawals,deposits] = values;
+    const assets = amount(cells[7]);
+    if (assets === null) throw new Error('Missing official monthly fund assets ' + fundId + ':' + period);
     if (Math.abs(deposits-withdrawals+transfers-net)>0.10) throw new Error('Official monthly balance mismatch ' + period);
     found.set(period,{
       FUND_ID:String(fundId),FUND_NAME:source.SHM_KRN,FUND_CLASSIFICATION:'קרנות חדשות',
       MANAGING_CORPORATION:source.SHM_HEVRA_MENAHELET,CONTROLLING_CORPORATION:source.SHM_TAAGID_SHOLET,
-      REPORT_PERIOD:period,REPORTING_LEVEL:'fund',
+      REPORT_PERIOD:period,REPORTING_LEVEL:'fund',TOTAL_ASSETS:assets,
       HAAVAROT_BEIN_HAKRANOT:transfers,HAFKADOT_LLO_HAAVAROT:deposits,
       MSHICHOT_LLO_HAAVAROT:withdrawals,TZVIRA_NETO:net
     });
@@ -184,7 +188,7 @@ export function parseMonthlyFundReport(html, fundId, year, annualXml, context = 
   }
   return {records, validation:{fundId:String(fundId),year,start:annual.start,end:annual.end,
     months:records.length,reconciliation:'official-monthly-report-total',annualExport,
-    totals:referenceTotals}};
+    endAssets:records.at(-1).TOTAL_ASSETS,totals:referenceTotals}};
 }
 export function fundYearRequest(serverVm, fundId, year) {
   const vm = structuredClone(serverVm);
@@ -219,7 +223,7 @@ export async function syncPensionFundFlows(repoRoot) {
   let old;
   try{old=JSON.parse(await fs.readFile(target,'utf8'));}catch{}
   const cached=new Map();
-  if(old?.schema===1&&old.reportingLevel==='fund'&&old.unit==='NIS_MILLIONS'){
+  if(old?.schema===2&&old.reportingLevel==='fund'&&old.unit==='NIS_MILLIONS'){
     for(const r of old.records || []){
       if(r.REPORTING_LEVEL!=='fund')continue;
       const key=r.FUND_ID+':'+Math.floor(Number(r.REPORT_PERIOD)/100);
@@ -231,7 +235,7 @@ export async function syncPensionFundFlows(repoRoot) {
   const pending=[...expected.entries()].filter(([key,g])=>{
     if(g.year!==Math.floor(latest/100)&&validations.get(key)?.status==='inactive-after-closure')return false;
     const records=cached.get(key)||[],periods=new Set(records.map(r=>Number(r.REPORT_PERIOD)));
-    return g.year===Math.floor(latest/100)||!validations.has(key)||[...g.periods].some(p=>!periods.has(p));
+    return g.year===Math.floor(latest/100)||!validations.has(key)||records.some(r=>Core.number(r.TOTAL_ASSETS)===null)||[...g.periods].some(p=>!periods.has(p));
   });
   async function request(url, options={}){
     let last;
@@ -290,7 +294,7 @@ export async function syncPensionFundFlows(repoRoot) {
   const records=[...expected.keys()].flatMap(key=>(cached.get(key)||[]).filter(r=>r.REPORT_PERIOD>=minimum&&r.REPORT_PERIOD<=latest));
   const coverage=new Set(records.map(r=>r.REPORT_PERIOD));
   for(const p of Core.periodsBetween(minimum,latest))if(!coverage.has(p))throw new Error('Missing pension month '+p);
-  const data={schema:1,reportingLevel:'fund',unit:'NIS_MILLIONS',fetchedAt:new Date().toISOString(),
+  const data={schema:2,reportingLevel:'fund',unit:'NIS_MILLIONS',fetchedAt:new Date().toISOString(),
     source:SOURCE_URL+'/Parameters/ExternalReport',latestPeriod:latest,minimumPeriod:minimum,
     records,validations:[...validations.values()].filter(v=>expected.has(v.fundId+':'+v.year))};
   await fs.writeFile(target+'.tmp',JSON.stringify(data));
