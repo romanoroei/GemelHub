@@ -4,7 +4,7 @@
   const Core = FlowReportCore;
   const $ = id => document.getElementById(id);
   const table = $('flows-table');
-  const format = new Intl.NumberFormat('he-IL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const format = new Intl.NumberFormat('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const state = { data: null, start: null, end: null, metric: 'transfers', sort: { product: null, index: 0, direction: -1 }, report: null };
   const descriptions = {
     transfers: 'ניוד נטו הוא יתרת ההעברות בין גופים בתקופה שנבחרה. בפנסיה הנתון נלקח ישירות מהדיווח הרשמי ברמת הקרן.',
