@@ -19,9 +19,9 @@ jobs:
           const base='https://pensyanet.cma.gov.il';
           const response=await fetch(base+'/Parameters/Index',{signal:AbortSignal.timeout(25000)});
           const html=await response.text();
-          const m=html.match(/var serverVM = JSON.parse\\('([\\s\\S]*?)'\\);/);
+          const m=html.match(/var serverVM = JSON.parse\('([\s\S]*?)'\);/);
           if(!m)throw Error('No server view model');
-          const raw=m[1].replace(/\\\\'/g,"'").replace(/\\\\\\\\/g,'\\\\');
+          const raw=m[1].replace(/\\'/g,"'").replace(/\\\\/g,'\\');
           const vm=JSON.parse(raw);
           console.log('PARAMETERS_VM',JSON.stringify(vm,(k,v)=>Array.isArray(v)&&v.length>3?{length:v.length,first:v.slice(0,2)}:v));
           console.log('BASIC_SOURCE',JSON.stringify(await (await fetch(base+'/Scripts/App/ViewModels/BasicSearchVM.js')).text()));
