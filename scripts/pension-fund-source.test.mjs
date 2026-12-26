@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { parseFundXml, readServerVm, decodeXml, fundYearRequest, parseMonthlyFundReport } from './pension-fund-source.mjs';
 const row = (changes={}) => {
   const fields = { ID:168,SHM_KRN:'מנורה מבטחים פנסיה',SHM_HEVRA_MENAHELET:'מנורה מבטחים פנסיה וגמל בע"מ',SHM_TAAGID_SHOLET:'מנורה מבטחים החזקות בע"מ',
-    SUG_KRN:'קרנות חדשות',MI_TKUFAT_DIVUACH:202611,AD_TKUFAT_DIVUACH:202611,
+    YITRAT_NCHASIM_LSOF_TKUFA:323491.08,SUG_KRN:'קרנות חדשות',MI_TKUFAT_DIVUACH:202611,AD_TKUFAT_DIVUACH:202611,
     HAFKADOT_LLO_HAAVAROT:1612.28,MSHICHOT_LLO_HAAVAROT:707.30,HAAVAROT_BEIN_HAKRANOT:-675.87,TZVIRA_NETO:229.11,...changes };
   return '<ROW>'+Object.entries(fields).map(([k,v])=>'<'+k+'>'+v+'</'+k+'>').join('')+'</ROW>';
 };
 test('official Menora November row maps all four fund cashflows and identity',()=>{
   const [r] = parseFundXml('<ROWSET>'+row()+'</ROWSET>',202611,[168]);
   assert.equal(r.REPORTING_LEVEL,'fund');
+  assert.equal(r.TOTAL_ASSETS,323491.08);
   assert.equal(r.HAAVAROT_BEIN_HAKRANOT,-675.87);
   assert.equal(r.MSHICHOT_LLO_HAAVAROT,707.30);
   assert.equal(r.TZVIRA_NETO,229.11);
@@ -110,4 +111,14 @@ test('new fund partial opening year is verified against establishment date and t
  assert.equal(result.validation.annualExport.reason,'reporting-started-during-year');
  assert.equal(result.validation.totals.HAAVAROT_BEIN_HAKRANOT,1208.99);
  assert.throws(()=>parseMonthlyFundReport(html.replace('22/02/2022','22/02/2021'),13908,2022,'<ROWSET/>',context),/verified closed-fund or opening-year/);
+});
+
+test('official pension assets are the monthly fund balance, not a sum of track or monthly balances',()=>{
+ const tr=c=>'<tr>'+c.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+ const base=['229.11','-675.87','707.30','1612.28','0','0','0'];
+ const table='<table>'+tr([...base,'323,491.08','נובמבר'])+tr([...base,'0','סה&quot;כ'])+'</table>';
+ const result=parseMonthlyFundReport(table,168,2026,row());
+ assert.equal(result.records[0].TOTAL_ASSETS,323491.08);
+ assert.equal(result.validation.endAssets,323491.08);
+ assert.throws(()=>parseMonthlyFundReport(table.replace('323,491.08','- - -'),168,2026,row()),/fund assets/);
 });
