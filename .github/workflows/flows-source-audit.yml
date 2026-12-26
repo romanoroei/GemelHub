@@ -36,8 +36,18 @@ jobs:
           const plain=rendered.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
           const where=plain.indexOf('נתונים חודשיים');
           console.log('MONTHLY_RENDER',page.status,rendered.length,JSON.stringify(plain.slice(Math.max(0,where),Math.max(0,where)+6000)));
-          console.log('ASYNC_CONTEXT',JSON.stringify(rendered.split('\n').filter(l=>/doPostBack|AsyncLoad|AsyncPostBack|ScriptManager|ReportViewer1.*load/i.test(l)&&l.length<18000)));
-          console.log('WEBFORMS_FIELDS',JSON.stringify([...rendered.matchAll(/<input[^>]+name="([^"]+)"[^>]+value="([^"]*)"/g)].map(m=>[m[1],m[2].slice(0,20)])));
+          const form=new URLSearchParams();
+          for(const m of rendered.matchAll(/<input\b[^>]*>/gi)){
+            const tag=m[0],name=tag.match(/\bname="([^"]*)"/)?.[1],value=tag.match(/\bvalue="([^"]*)"/)?.[1]||'';
+            if(name)form.set(name,value.replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'"));
+          }
+          form.set('__EVENTTARGET','ReportViewer1$ctl14$Reserved_AsyncLoadTarget');
+          form.set('__EVENTARGUMENT','');
+          const loaded=await fetch(base+'/ReportViewerWebForm.aspx',{method:'POST',headers:{cookie:cookies,'content-type':'application/x-www-form-urlencoded'},body:form,signal:AbortSignal.timeout(60000)});
+          const monthly=await loaded.text();
+          const clean=monthly.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+          console.log('LOADED_MONTHLY',loaded.status,monthly.length,JSON.stringify(clean.slice(-20000)));
+          console.log('MONTHLY_ROWS',JSON.stringify([...monthly.matchAll(/<tr\b[^>]*>((?:(?!<tr\b)[\s\S])*?)<\/tr>/gi)].map(m=>[...m[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(c=>c[1].replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim())).filter(c=>c.some(x=>/ינואר|נובמבר/.test(x)))));
           const xmlResp=await fetch(base+'/Parameters/ExportToXMLExternal',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',cookie:cookies},body:new URLSearchParams({vm:JSON.stringify(vm)}),signal:AbortSignal.timeout(60000)});
           const bytes=await xmlResp.arrayBuffer();const utf8=new TextDecoder().decode(bytes);const xml=utf8.includes('\uFFFD')?new TextDecoder('windows-1255').decode(bytes):utf8;
           console.log('EXTERNAL_XML',xmlResp.status,JSON.stringify(xml.slice(0,6000)));
