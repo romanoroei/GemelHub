@@ -8,6 +8,8 @@ name: Flows report build and validation
       - 'index.html'
       - 'css/style.css'
       - 'scripts/flows-integration.test.cjs'
+      - 'scripts/build-flows-preview.cjs'
+      - 'scripts/flows-preview.test.cjs'
       - 'scripts/build-flows-report.mjs'
       - 'scripts/pension-fund-source*.mjs'
       - 'scripts/flows-report.test.cjs'
@@ -47,11 +49,16 @@ jobs:
           FLOW_TEST_JSDOM="$RUNNER_TEMP/flows-dom/node_modules/jsdom" node --test scripts/flows-ui.test.cjs scripts/flows-integration.test.cjs
       - name: Build report from full cached sources
         run: node scripts/build-flows-report.mjs
+      - name: Build and validate the complete native app preview
+        run: |
+          node scripts/build-flows-preview.cjs
+          FLOW_TEST_JSDOM="$RUNNER_TEMP/flows-dom/node_modules/jsdom" node --test scripts/flows-preview.test.cjs
       - name: Save review artifact
         uses: actions/upload-artifact@v4
         with:
           name: flows-report
           path: |
+            gemelhub-flows-preview.html
             index.html
             flows.html
             css/style.css
