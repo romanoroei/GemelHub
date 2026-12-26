@@ -29,7 +29,7 @@ window.gemelhubPreviewReplaceState=function(){try{return history.replaceState.ap
 const previewFetch=window.fetch&&window.fetch.bind(window);
 window.fetch=function(url,options){return previewFetch(new URL(String(url),'https://romanoroei.github.io/GemelHub/').href,options);};
 `;
-html=html.replace('<head>','<head><script>'+escapeScript(bootstrap)+'</script><!-- Heebo license\n'+read('assets/fonts/Heebo-OFL.txt').replace(/--/g,'-')+'\nFont Awesome license\n'+read('assets/fonts/Font-Awesome-LICENSE.txt').replace(/--/g,'-')+'\n-->');
+html=html.replace('<head>','<head><script>'+escapeScript(bootstrap)+'</script><!-- Heebo license\n'+read('assets/fonts/Heebo-OFL.txt').replace(/--/g,'\u2014')+'\nFont Awesome license\n'+read('assets/fonts/Font-Awesome-LICENSE.txt').replace(/--/g,'\u2014')+'\n-->');
 html=html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/g,(tag,attrs,body)=>{
  const src=attrs.match(/\bsrc="([^"]+)"/)?.[1];
  if(src){
@@ -54,7 +54,7 @@ html=html.replace(/<img\b[^>]*>/g,tag=>{
 });
 html=html.replace(/href="(?:assets\/[^"]+|manifest.json)"/g,'href="#"');
 html=html.replace(/href="((?:disclosure|privacy|terms|accessibility)\.html)"/g,'href="https://romanoroei.github.io/GemelHub/$1"');
-html=html.replace('<div class="meta">','<div class="meta"><span>����� ������ � ��� ����� ����</span>');
+html=html.replace('<div class="meta">','<div class="meta"><span>תצוגה מקדימה · טרם פורסם באתר</span>');
 html=html.replace('</body>','<script id="preview-data" type="application/json">'+JSON.stringify(data).replace(/</g,'\\u003c')+'</script></body>');
 fs.writeFileSync(path.join(root,'gemelhub-flows-preview.html'),html);
 console.log('Native app preview created: '+Buffer.byteLength(html)+' bytes');
