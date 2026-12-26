@@ -5,24 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>המגייסים והפודים | GemelHub</title>
   <meta name="description" content="דוח ניודים ותזרים לפי גוף מנהל בגמל, השתלמות, גמל להשקעה ופנסיה מקיפה. השוואה חודשית, שנתית וטווח תאריכים לבחירתכם.">
-  <meta name="theme-color" content="#183a66">
+  <meta name="theme-color" content="#0c2134">
   <link rel="icon" href="assets/favicon-32.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/flows.css?v=1">
+  <link rel="stylesheet" href="css/flows.css?v=2">
   <script defer src="js/flows-core.js?v=3"></script>
   <script defer src="js/flows.js?v=3"></script>
 </head>
 <body>
 <a class="skip" href="#report">דלג לדוח</a>
-<header class="topbar"><a href="index.html" aria-label="GemelHub — חזרה לאתר"><img src="assets/gemelhub-logo-print.svg" alt="GemelHub"></a><a class="back" href="index.html">חזרה להשוואת הקופות ←</a></header>
+<header class="flows-site-header">
+  <div class="brand-hero"><h1>המגייסים והפודים</h1><p>תנועות הכספים והיקף הנכסים בגמל, בהשתלמות, בגמל להשקעה ובפנסיה מקיפה</p></div>
+  <nav class="category-tabs-bar" aria-label="קטגוריות GemelHub">
+    <div class="category-tabs-inner">
+      <a class="category-brand" href="index.html" aria-label="GemelHub — דף הבית"><img src="assets/gemelhub-logo-print.svg" alt="GemelHub"></a>
+      <div class="category-primary-nav">
+        <a class="cat-tab" href="index.html?cat=gemel_hashkaa"><span class="cat-label">גמל להשקעה</span></a>
+        <a class="cat-tab" href="index.html?cat=hashtalamot"><span class="cat-label">קרנות השתלמות</span></a>
+        <a class="cat-tab" href="index.html?cat=gemel_tagmulim"><span class="cat-label">קופות גמל</span></a>
+        <a class="cat-tab" href="index.html?cat=polisa_chisachon"><span class="cat-label">פוליסות חיסכון</span></a>
+        <a class="cat-tab" href="index.html?cat=pension_mekafit"><span class="cat-label">פנסיה מקיפה</span></a>
+        <a class="cat-tab" href="index.html?cat=pension_mashlima"><span class="cat-label">פנסיה משלימה</span></a>
+        <a class="cat-tab" href="index.html?cat=hisachon_yeled"><span class="cat-label">חיסכון לכל ילד</span></a>
+        <a class="cat-tab active" href="flows.html" aria-current="page"><span class="cat-label">המגייסים והפודים</span></a>
+      </div>
+      <a class="back" href="index.html">לכל ההשוואות ←</a>
+    </div>
+  </nav>
+</header>
 <main id="report">
-  <section class="intro">
-    <p class="eyebrow">תמונת מצב של תנועות הכסף</p>
-    <h1>המגייסים והפודים</h1>
-    <p>אילו גופים מגייסים ואילו פודים? דוח מרכז לגמל, השתלמות, גמל להשקעה ופנסיה מקיפה.</p>
-    <div class="meta"><span id="latest">טוען נתוני דיווח…</span><span>הסכומים במיליוני שקלים</span></div>
-  </section>
+  <section class="intro" aria-label="עדכון הנתונים"><div class="meta"><span id="latest">טוען נתוני דיווח…</span><span>הסכומים במיליוני שקלים</span></div></section>
   <section class="controls" aria-label="בחירת תקופת הדוח">
     <div class="presets" role="group" aria-label="תקופות נפוצות">
       <button type="button" data-period="month" aria-pressed="true">חודש אחרון</button>
