@@ -90,3 +90,21 @@ body.flows-active .title-search-bar .tsb-page-title{display:inline-flex!importan
 
 #flows-section #flows-table tbody td:nth-child(n+3),#flows-section #flows-table tfoot td:nth-child(n+3),#flows-section #flows-table thead tr:first-child th:nth-child(n+3){min-width:110px!important;width:auto!important;max-width:none!important}
 #flows-section #flows-table.flow-detail thead tr:nth-child(2) th{min-width:100px!important;width:100px!important;max-width:none!important;right:auto!important;position:static!important}
+
+/* One report: use the native single-column context at every desktop width. */
+#flows-section #flows-tracks-container{
+  width:100%;
+  max-width:none;
+  min-width:0;
+  grid-template-columns:minmax(0,1fr)!important;
+}
+#flows-section #flows-tracks-container>.track-block{
+  grid-column:1 / -1;
+  width:100%;
+  max-width:none;
+  min-width:0;
+}
+#flows-section #flows-table:not(.flow-detail){width:100%!important}
+/* The comparison gap mask has no table-header gap to cover in this screen. */
+body.flows-active::before{content:none!important;display:none!important}
+body.flows-active .mobile-sticky-thead-clone{display:none!important}
