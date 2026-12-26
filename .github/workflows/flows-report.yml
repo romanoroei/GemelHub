@@ -1,7 +1,7 @@
 name: Flows report build and validation
 "on":
   push:
-    branches: [main]
+    branches: [main, codex/flows-report]
     paths:
       - 'js/flows*.js'
       - 'scripts/build-flows-report.mjs'
