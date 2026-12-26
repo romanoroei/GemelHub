@@ -1,4 +1,4 @@
-name: Validate wide report headings and scroll behavior
+name: Validate static table headings, native fonts and pinned providers
 "on":
   push:
     branches: [codex/flows-source-audit]
