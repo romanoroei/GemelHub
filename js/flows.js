@@ -10,8 +10,9 @@
     transfers: 'ניוד נטו הוא יתרת ההעברות בין גופים בתקופה שנבחרה. בפנסיה הנתון נלקח ישירות מהדיווח הרשמי ברמת הקרן.',
     deposits: 'הפקדות הן כספים שהופקדו לקופות; הן אינן ניודים נכנסים.',
     withdrawals: 'משיכות הן כספים שנמשכו מהקופות; הן אינן ניודים יוצאים.',
-    net: 'תזרים נטו כולל הפקדות, משיכות והעברות, לפי שדה התזרים נטו בדיווח.',
-    detail: 'לכל מוצר מוצגים ניוד נטו, הפקדות, משיכות ותזרים נטו. כל הסכומים מצטברים לתקופה שנבחרה.'
+    net: 'תזרים נטו = הפקדות פחות משיכות, בתוספת ניוד נטו. ניוד נטו כולל העברות בלבד.',
+    assets: 'סך הנכסים הוא היתרה לסוף חודש הסיום שנבחר. אין לחבר יתרות של כמה חודשים; הנתון כולל גם את השפעת התשואות.',
+    detail: 'לכל מוצר מוצגים ניוד נטו, הפקדות, משיכות, תזרים נטו ונכסים. התנועות מצטברות בתקופה שנבחרה; הנכסים הם יתרה לסוף חודש הסיום בלבד.'
   };
   function monthInput(p) { return String(p).slice(0, 4) + '-' + String(p).slice(4); }
   function monthLabel(p) { return String(p).slice(4) + '/' + String(p).slice(0, 4); }
@@ -31,7 +32,9 @@
   }
   function valueFor(entry, product, index) {
     const cell = entry.products[product];
-    if (!cell || cell.missing[index] || state.report.missingMonths[product].length) return null;
+    if (!cell) return null;
+    if (Core.metrics[index].id === 'assets') return cell.assets === null || cell.assetsMissing || state.report.missingMonths[product].includes(state.end) ? null : cell.assets;
+    if (cell.missing[index] || state.report.missingMonths[product].length) return null;
     return cell.values[index];
   }
   function sortedRows() {
@@ -40,7 +43,8 @@
       if (product === 'name') return direction * a.label.localeCompare(b.label, 'he');
       const value = entry => {
         if (product) return valueFor(entry, product, index);
-        const known = Core.products.map(p => valueFor(entry, p.id, 0)).filter(v => v !== null);
+        const defaultIndex = state.metric === 'detail' ? 0 : Core.metrics.findIndex(m => m.id === state.metric);
+        const known = Core.products.map(p => valueFor(entry, p.id, defaultIndex)).filter(v => v !== null);
         return known.length ? known.reduce((sum, v) => sum + v, 0) : null;
       };
       const av = value(a), bv = value(b);
@@ -124,7 +128,7 @@
   function render() {
     if (!state.data) return;
     state.report = Core.report(state.data, state.start, state.end, { includeSector: $('sector').checked, search: $('search').value });
-    const missing = Core.products.filter(p => state.report.missingMonths[p.id].length);
+    const missing = Core.products.filter(p => state.metric === 'assets' ? state.report.missingMonths[p.id].includes(state.end) : state.report.missingMonths[p.id].length);
     notice(missing.length ? 'חסרים חודשי דיווח עבור ' + missing.map(p => p.label).join(', ') + '. הסכומים החלקיים של מוצרים אלה אינם מוצגים.' : '');
     $('metric-description').textContent = descriptions[state.metric];
     const label = state.metric === 'detail' ? 'כל המדדים' : Core.metrics.find(m => m.id === state.metric).label;
@@ -194,7 +198,7 @@
       const response = await fetch('data/ckan/flows-report.json', { cache: 'no-cache' });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const data = await response.json();
-      if (data.schema !== 2 || data.pensionReportingLevel !== 'fund' || data.unit !== 'NIS_MILLIONS' || !Array.isArray(data.rows) || !Core.latestCommonPeriod(data)) throw new Error('Invalid report data');
+      if (data.schema !== 3 || data.pensionReportingLevel !== 'fund' || data.unit !== 'NIS_MILLIONS' || !Array.isArray(data.rows) || !Core.latestCommonPeriod(data)) throw new Error('Invalid report data');
       state.data = data;
       state.data.latestPeriod = Core.latestCommonPeriod(data);
       const first = Math.max(...Core.products.map(p => data.coverage[p.id][0]));
