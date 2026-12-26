@@ -1,4 +1,4 @@
-name: Validate twelve-month trend charts and unchanged native layout
+name: Validate click-only monthly trend dialogs
 "on":
   push:
     branches: [codex/flows-source-audit]
