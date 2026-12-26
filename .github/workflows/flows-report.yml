@@ -1,7 +1,7 @@
 name: Flows report build and validation
 "on":
   push:
-    branches: [main]
+    branches: [main, codex/flows-report]
     paths:
       - 'js/flows*.js'
       - 'js/app.js'
@@ -14,6 +14,7 @@ name: Flows report build and validation
       - 'scripts/pension-fund-source*.mjs'
       - 'scripts/flows-report.test.cjs'
       - 'scripts/flows-ui.test.cjs'
+      - 'scripts/flows-trend*.test.cjs'
       - 'css/flows-font.css'
       - 'flows.html'
       - 'css/flows.css'
@@ -38,15 +39,16 @@ jobs:
         run: |
           node --check js/flows-core.js
           node --check js/flows.js
+          node --check js/flows-trend.js
           node --check js/app.js
           node --check js/flows-month-picker.js
           node --check scripts/build-flows-report.mjs
           node --check scripts/pension-fund-source.mjs
-          node --test scripts/flows-report.test.cjs scripts/pension-fund-source.test.mjs
+          node --test scripts/flows-report.test.cjs scripts/pension-fund-source.test.mjs scripts/flows-trend-data.test.cjs
       - name: Check month picker and report interactions in an isolated DOM
         run: |
           npm install --prefix "$RUNNER_TEMP/flows-dom" --no-audit --no-fund --no-package-lock jsdom@26
-          FLOW_TEST_JSDOM="$RUNNER_TEMP/flows-dom/node_modules/jsdom" node --test scripts/flows-ui.test.cjs scripts/flows-integration.test.cjs
+          FLOW_TEST_JSDOM="$RUNNER_TEMP/flows-dom/node_modules/jsdom" node --test scripts/flows-ui.test.cjs scripts/flows-integration.test.cjs scripts/flows-trend-ui.test.cjs
       - name: Build report from full cached sources
         run: node scripts/build-flows-report.mjs
       - name: Build and validate the complete native app preview
@@ -74,6 +76,7 @@ jobs:
             js/flows-month-picker.js
             js/flows-core.js
             js/flows.js
+            js/flows-trend.js
             data/ckan/flows-report.json
             data/ckan/pension-fund-flows.json
       - name: Commit generated data
