@@ -1,4 +1,4 @@
-name: Validate static table headings, native fonts and pinned providers
+name: Validate navigation spacing and grouped report columns
 "on":
   push:
     branches: [codex/flows-source-audit]
