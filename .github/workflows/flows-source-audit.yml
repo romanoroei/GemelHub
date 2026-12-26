@@ -1,4 +1,4 @@
-name: Validate navigation spacing and grouped report columns
+name: Validate twelve-month trend charts and unchanged native layout
 "on":
   push:
     branches: [codex/flows-source-audit]
@@ -16,6 +16,6 @@ jobs:
       - name: Check native table typography, scrolling and the delivered preview
         run: |
           npm install --prefix "$RUNNER_TEMP/flows-dom" --no-audit --no-fund --no-package-lock jsdom@26
-          FLOW_TEST_JSDOM="$RUNNER_TEMP/flows-dom/node_modules/jsdom" node --test scripts/flows-ui.test.cjs scripts/flows-integration.test.cjs
+          FLOW_TEST_JSDOM="$RUNNER_TEMP/flows-dom/node_modules/jsdom" node --test scripts/flows-ui.test.cjs scripts/flows-integration.test.cjs scripts/flows-trend-ui.test.cjs scripts/flows-trend-data.test.cjs
           node scripts/build-flows-preview.cjs
           FLOW_TEST_JSDOM="$RUNNER_TEMP/flows-dom/node_modules/jsdom" node --test scripts/flows-preview.test.cjs
