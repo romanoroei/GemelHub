@@ -21,8 +21,8 @@ jobs:
           const html=await response.text();
           const m=html.match(/var serverVM = JSON.parse\('([\s\S]*?)'\);/);
           if(!m)throw Error('No server view model');
-          const raw=m[1].replace(/\\'/g,"'").replace(/\\\\/g,'\\');
-          const vm=JSON.parse(raw);
+          const raw=m[1].replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[\s\S])/g,(_,e)=>e[0]==='u'||e[0]==='x'?String.fromCharCode(parseInt(e.slice(1),16)):({'n':'\n','r':'\r','t':'\t','b':'\b','f':'\f','v':'\v','0':'\0'}[e]??e));
+          let vm;try{vm=JSON.parse(raw);}catch(e){console.log('RAW_CONTEXT',JSON.stringify(m[1].slice(4000,4300)),JSON.stringify(raw.slice(4000,4300)));throw e;}
           console.log('PARAMETERS_VM',JSON.stringify(vm,(k,v)=>Array.isArray(v)&&v.length>3?{length:v.length,first:v.slice(0,2)}:v));
           console.log('BASIC_SOURCE',JSON.stringify(await (await fetch(base+'/Scripts/App/ViewModels/BasicSearchVM.js')).text()));
           })().catch(e=>{console.error(e);process.exitCode=1})
