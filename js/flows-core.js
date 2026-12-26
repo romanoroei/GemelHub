@@ -1,4 +1,4 @@
-/* Shared by the report, cache builder and tests. Amounts in the CKAN source are NIS millions. */
+/* Provider flows in NIS millions. Pension cashflows must be official FUND-level exports. */
 (function (root) {
   'use strict';
   const products = [
@@ -42,6 +42,9 @@
     const coverage = Object.fromEntries(products.map(p => [p.id, new Set()]));
     function add(records, family) {
       for (const r of records) {
+        if (family === 'pension' && r.REPORTING_LEVEL !== 'fund') {
+          throw new Error('Pension flows require official fund-level records; investment-track sums are invalid');
+        }
         const product = products.find(p => p.family === family && p.classification === String(r.FUND_CLASSIFICATION || '').trim());
         if (!product) continue;
         const period = Number(r.REPORT_PERIOD);
@@ -50,7 +53,9 @@
         if (!fund) throw new Error('Missing FUND_ID');
         const provider = providerForRecord(r);
         if (!provider || !provider.id || !provider.label) throw new Error('Missing provider');
-        const values = metrics.map(m => number(r[m.field]));
+        const pensionFields = { transfers: 'HAAVAROT_BEIN_HAKRANOT', deposits: 'HAFKADOT_LLO_HAAVAROT', withdrawals: 'MSHICHOT_LLO_HAAVAROT', net: 'TZVIRA_NETO' };
+        const values = metrics.map(m => number(r[family === 'pension' ? pensionFields[m.id] : m.field]));
+        if (family === 'pension' && values.some(v => v === null)) throw new Error('Missing official pension fund cashflow field');
         const fingerprint = JSON.stringify([provider.id, product.id, values]);
         const sourceKey = family + ':' + fund + ':' + period;
         if (seen.has(sourceKey)) {
@@ -71,7 +76,7 @@
     }
     function finish() {
       return {
-        schema: 1, unit: 'NIS_MILLIONS', generatedAt: new Date().toISOString(),
+        schema: 2, unit: 'NIS_MILLIONS', generatedAt: new Date().toISOString(),
         coverage: Object.fromEntries(Object.entries(coverage).map(([k, v]) => [k, [...v].sort((a, b) => a - b)])),
         rows: [...cells.values()].sort((a, b) => a.period - b.period || a.label.localeCompare(b.label, 'he') || a.product.localeCompare(b.product))
       };
