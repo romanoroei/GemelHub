@@ -17,22 +17,23 @@ function providerCell(p,name,product,metric){
  return row.querySelector('td[data-product="'+product+'"][data-metric="'+metric+'"]');
 }
 const format=new Intl.NumberFormat('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
-test('hover opens twelve monthly bars; click pins; closing restores focus without reopening',async()=>{
+test('hover and focus do not open; click opens twelve months; outside click dismisses',async()=>{
  const p=await page();try{
   const cell=providerCell(p,'הפניקס','gemel','transfers');
   cell.dispatchEvent(new p.w.MouseEvent('pointerover',{bubbles:true}));
   await new Promise(r=>setTimeout(r,130));
+  assert.equal(p.card.hidden,true);cell.focus();assert.equal(p.card.hidden,true);cell.click();
   assert.equal(p.card.hidden,false);assert.equal(p.card.querySelectorAll('[data-trend-period]').length,12);
   assert.match(p.card.querySelector('h3').textContent,/ניוד נטו.*גמל/);
   assert.equal(cell.getAttribute('aria-expanded'),'true');
-  cell.click();p.card.querySelector('.flow-trend-close').click();
+  p.d.body.click();assert.equal(p.card.hidden,true);cell.click();p.card.querySelector('.flow-trend-close').click();
   assert.equal(p.card.hidden,true);assert.equal(p.d.activeElement,cell);assert.equal(cell.getAttribute('aria-expanded'),'false');
  }finally{p.dom.window.close();}
 });
 test('all-metrics cells select their own stock series and show the genuine annual asset change',async()=>{
  const p=await page();try{
   const select=p.d.getElementById('metric');select.value='detail';select.dispatchEvent(new p.w.Event('change',{bubbles:true}));
-  const cell=providerCell(p,'הפניקס','gemel','assets');cell.focus();
+  const cell=providerCell(p,'הפניקס','gemel','assets');cell.click();
   assert.equal(p.card.hidden,false);assert.match(p.card.querySelector('h3').textContent,/נכסים.*גמל/);
   const series=createReader(p.data)({providerIds:[cell.dataset.provider],product:'gemel',metric:'assets',end:202611});
   const stats=p.card.querySelectorAll('.flow-trend-stat strong');
