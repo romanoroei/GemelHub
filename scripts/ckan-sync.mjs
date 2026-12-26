@@ -28,6 +28,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildTrailing7YFile } from './build-trailing-7y.mjs';
 import { buildReportPeriodsFile } from './build-report-periods.mjs';
+import { buildFlowReportFile } from './build-flows-report.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.join(__dirname, '..');
@@ -283,6 +284,18 @@ async function main() {
       console.log('report-periods: rebuilt compact selector metadata.');
     } catch (err) {
       console.error('report-periods: rebuild FAILED:', err.message);
+      checkFailed = true;
+    }
+  }
+
+  // Rebuild the compact provider-level flows report when any source changes.
+  // A failed build leaves the previous published report untouched.
+  if (anyChange || !(await fileExists(path.join(DATA_DIR, 'flows-report.json')))) {
+    try {
+      await buildFlowReportFile();
+      anyChange = true;
+    } catch (err) {
+      console.error('flows-report: rebuild FAILED:', err.message);
       checkFailed = true;
     }
   }
