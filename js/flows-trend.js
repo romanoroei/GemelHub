@@ -115,7 +115,6 @@
       host.append(svg);readout(trend.points.at(-1));
     }
     function show(cell,focusClose=false){
-      clearTimers();
       const context=getContext();if(!reader||!context||!cell?.isConnected)return;
       const product=cell.dataset.product,metric=cell.dataset.metric;
       const providerIds=cell.dataset.trendTotal==='true'?context.providerIds:[cell.dataset.provider];
