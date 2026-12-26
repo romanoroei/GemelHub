@@ -195,7 +195,7 @@ body.flows-active .mobile-sticky-thead-clone{display:none!important}
 #flows-section #flows-table.flow-detail tbody .flow-metric{background:var(--flow-band-cell,#fff)!important}
 
 /* Transient trend card: table layout and approved typography remain unchanged. */
-#flows-section #flows-table td[data-metric]{cursor:help}
+#flows-section #flows-table td[data-metric]{cursor:pointer}
 #flows-section #flows-table .flow-trend-active{box-shadow:inset 0 0 0 2px #9a8748}
 .flow-trend-popover[hidden]{display:none!important}
 .flow-trend-popover{
