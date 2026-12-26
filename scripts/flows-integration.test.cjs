@@ -68,7 +68,13 @@ test('flows opens inside the real app shell, preserves footer, and follows head-
   assert.equal(w.getComputedStyle(d.getElementById('flows-tracks-container')).gridTemplateColumns,'minmax(0,1fr)');
   const table=d.getElementById('flows-table'),heading=table.tHead.rows[0];
   assert.match(heading.cells[0].textContent,/גוף מנהל/);
-  assert.equal(table.tBodies[0].rows[0].cells.length,5);
+  assert.equal(table.tBodies[0].rows[0].cells.length,6);
+  assert.match(table.tHead.rows[0].cells[5].textContent,/סך הכול/);
+  const numeric=cell=>Number(cell.textContent.replace(/[^0-9.\u002d]/g,''));
+  for(const row of table.tBodies[0].rows){
+    const values=[...row.cells].slice(1,5).filter(c=>!c.classList.contains('missing')).map(numeric);
+    assert.ok(Math.abs(numeric(row.cells[5])-values.reduce((a,b)=>a+b,0))<.04);
+  }
   assert.equal(w.getComputedStyle(table.tHead).position,'static');
   assert.equal(w.getComputedStyle(heading.cells[1]).position,'static');
   assert.equal(w.getComputedStyle(heading.cells[1]).top,'auto');
@@ -103,6 +109,6 @@ test('report headings and totals have no independent font size, weight, or famil
  for(const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
   if(/(?:track-name|track-header|average-row|tfoot|yield-number|prov-name)/.test(m[1]))assert.doesNotMatch(m[2],/font-(?:family|size|weight|style)\s*:/,m[1]);
  }
- const html=read('index.html');assert.match(html,/js\/flows.js\?v=9[\s\S]*js\/app.js/);
+ const html=read('index.html');assert.match(html,/js\/flows.js\?v=10[\s\S]*js\/app.js/);
  const ids=[...html.matchAll(/id="([^"]+)"/g)].map(m=>m[1]);for(const id of ['flows-section','flows-table','category-tabs','hero-main-title'])assert.equal(ids.filter(v=>v===id).length,1);
 });
