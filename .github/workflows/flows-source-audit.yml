@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: {ref: 'codex/flows-report'}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - name: Read public export implementation
@@ -57,5 +58,9 @@ jobs:
           const xmlResp=await fetch(base+'/Parameters/ExportToXMLExternal',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',cookie:cookies},body:new URLSearchParams({vm:JSON.stringify(vm)}),signal:AbortSignal.timeout(60000)});
           const bytes=await xmlResp.arrayBuffer();const utf8=new TextDecoder().decode(bytes);const xml=utf8.includes('\uFFFD')?new TextDecoder('windows-1255').decode(bytes):utf8;
           console.log('EXTERNAL_XML',xmlResp.status,JSON.stringify(xml.slice(0,6000)));
+          const {parseMonthlyFundReport}=await import('./scripts/pension-fund-source.mjs');
+          const result=parseMonthlyFundReport(monthly,1531,2021,xml,{entity:vm.SelectedEntity});
+          console.log('CLOSED_FUND_VALIDATED',JSON.stringify(result.validation));
+
           })().catch(e=>{console.error(e);process.exitCode=1})
           NODE
