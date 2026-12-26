@@ -86,15 +86,44 @@ export function parseFundYearXml(xml, fundId, year) {
   }
   return { source, start, end };
 }
-export function parseMonthlyFundReport(html, fundId, year, annualXml) {
-  const annual = parseFundYearXml(annualXml, fundId, year);
+export function parseMonthlyFundReport(html, fundId, year, annualXml, context = {}) {
+  const leafCells = [...html.matchAll(/<tr\b[^>]*>((?:(?!<tr\b)[\s\S])*?)<\/tr>/gi)]
+    .map(row=>[...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>cleanText(m[1])));
+  let annual, reconciliation='annual-xml';
+  if (/<ROWSET\b/i.test(annualXml) && !/<ROW\b/i.test(annualXml) && !/<!DOCTYPE|<!ENTITY/i.test(annualXml)) {
+    // PensionNet's annual XML omits funds closed before December. The official
+    // monthly report still supplies the closure date, monthly rows and total.
+    // Accept only that explicit closed-fund case and reconcile to its total row.
+    const plain=cleanText(html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'')
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,''));
+    const closure=plain.match(/(\d{2})\/(\d{2})\/(\d{4})\s+תאריך סיום פעילות/);
+    const entity=context.entity;
+    if (!closure || Number(closure[3])!==year || !entity ||
+      Number(entity.EntityID)!==Number(fundId) || !plain.includes(entity.EntityName) ||
+      !new RegExp('(?:^|\\s)'+String(fundId)+'\\s+מספר קרן(?:\\s|$)').test(plain)) {
+      throw new Error('Empty annual XML without verified closed-fund identity');
+    }
+    const valueFor=label=>{
+      const cells=leafCells.find(c=>c.at(-1)===label);
+      const value=cells?.at(-2);
+      if(!value)throw new Error('Missing official closed-fund '+label);
+      return value;
+    };
+    const total=leafCells.filter(c=>(c.length===9||c.length===10)&&c.at(-1)==='סה"כ'&&c.slice(0,4).every(v=>amount(v)!==null));
+    if(total.length!==1)throw new Error('Missing unique official closed-fund cashflow total');
+    const [net,transfers,withdrawals,deposits]=total[0].slice(0,4).map(amount);
+    annual={start:year*100+1,end:year*100+Number(closure[2]),source:{
+      SHM_KRN:entity.EntityName,SHM_HEVRA_MENAHELET:valueFor('חברה מנהלת'),
+      SHM_TAAGID_SHOLET:valueFor('תאגיד שולט'),
+      HAAVAROT_BEIN_HAKRANOT:transfers,HAFKADOT_LLO_HAAVAROT:deposits,
+      MSHICHOT_LLO_HAAVAROT:withdrawals,TZVIRA_NETO:net}};
+    reconciliation='closed-fund-monthly-report-total';
+  } else annual = parseFundYearXml(annualXml, fundId, year);
   const source = annual.source;
   const found = new Map();
   // ReportViewer emits nested layout tables. Only leaf rows with a month name
   // in the final cell and 9/10 numeric-data columns belong to its monthly table.
-  const rows = html.matchAll(/<tr\b[^>]*>((?:(?!<tr\b)[\s\S])*?)<\/tr>/gi);
-  for (const row of rows) {
-    const cells = [...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>cleanText(m[1]));
+  for (const cells of leafCells) {
     if (cells.length !== 9 && cells.length !== 10) continue;
     const month = monthNames.indexOf(cells.at(-1)) + 1;
     if (!month) continue;
@@ -123,7 +152,7 @@ export function parseMonthlyFundReport(html, fundId, year, annualXml) {
     throw new Error('Monthly table does not reconcile with independent official annual XML: '+fundId+' '+year+' '+key+' '+sums[key]+' != '+source[key]);
   }
   return {records, validation:{fundId:String(fundId),year,start:annual.start,end:annual.end,
-    months:records.length,totals:Object.fromEntries(fields.map(key=>[key,source[key]]))}};
+    months:records.length,reconciliation,totals:Object.fromEntries(fields.map(key=>[key,source[key]]))}};
 }
 export function fundYearRequest(serverVm, fundId, year) {
   const vm = structuredClone(serverVm);
@@ -217,12 +246,12 @@ export async function syncPensionFundFlows(repoRoot) {
       method:'POST',headers:{...headers,'content-type':'application/x-www-form-urlencoded'},
       body:new URLSearchParams({vm:JSON.stringify(vm)})});
     const xml=decodeXml(await xmlResponse.arrayBuffer());
-    const result=parseMonthlyFundReport(html,g.id,g.year,xml);
+    const result=parseMonthlyFundReport(html,g.id,g.year,xml,{entity:session.vm.SelectedEntity});
     const periods=new Set(result.records.map(r=>r.REPORT_PERIOD));
     for(const p of g.periods)if(!periods.has(p))throw new Error('Missing expected official parent-fund month '+g.id+':'+p);
     cached.set(key,result.records);
     validations.set(key,result.validation);
-    console.log('Pension fund source: '+g.id+' / '+g.year+', '+result.records.length+' months reconciled to official XML');
+    console.log('Pension fund source: '+g.id+' / '+g.year+', '+result.records.length+' months reconciled ('+result.validation.reconciliation+')');
   }
   const records=[...expected.keys()].flatMap(key=>(cached.get(key)||[]).filter(r=>r.REPORT_PERIOD>=minimum&&r.REPORT_PERIOD<=latest));
   const coverage=new Set(records.map(r=>r.REPORT_PERIOD));
