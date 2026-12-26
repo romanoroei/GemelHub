@@ -97,3 +97,17 @@ test('stale CKAN parent metadata after an official closure never creates phantom
   assert.throws(()=>parseMonthlyFundReport(html+nonzero,1032,2022,'<ROWSET/>',context),/after verified fund closure/);
   assert.throws(()=>parseMonthlyFundReport(html.replace('1032 מספר קרן','168 מספר קרן'),1032,2022,'<ROWSET/>',context),/verified closed-fund/);
 });
+
+test('new fund partial opening year is verified against establishment date and the official displayed totals',()=>{
+ const rows=[["0.00","0.00","0.00","0.00","- - -","- - -","- - -","0.00","2022","פברואר"],["0.00","0.00","0.00","0.00","- - -","- - -","- - -","0.00","&nbsp;","מרץ"],["0.00","0.00","0.00","0.00","- - -","- - -","- - -","0.00","&nbsp;","אפריל"],["7.83","4.41","0.00","3.42","- - -","- - -","- - -","7.83","&nbsp;","מאי"],["133.69","115.13","0.00","18.56","- - -","- - -","- - -","141.89","&nbsp;","יוני"],["226.24","224.34","0.00","1.90","- - -","- - -","- - -","375.39","&nbsp;","יולי"],["250.78","204.08","0.04","46.74","- - -","- - -","- - -","621.81","&nbsp;","אוגוסט"],["182.60","179.62","0.05","3.03","- - -","- - -","- - -","786.58","&nbsp;","ספטמבר"],["168.24","120.10","0.11","48.25","- - -","- - -","- - -","976.84","&nbsp;","אוקטובר"],["178.31","210.95","0.34","-32.30","- - -","- - -","- - -","1,188.66","&nbsp;","נובמבר"],["169.25","150.36","0.74","19.63","- - -","- - -","- - -","1,334.84","&nbsp;","דצמבר"],["1,316.94","1,208.99","1.28","109.23","- - -","- - -","- - -","- - -","סה&quot;כ"]];
+ const tr=c=>'<tr>'+c.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+ const html='<p>מור פנסיה מקיפה 13908 מספר קרן 22/02/2022 תאריך הקמה</p><table>'+
+  tr(['מור גמל ופנסיה','חברה מנהלת'])+tr(['מור השקעות','תאגיד שולט'])+rows.map(tr).join('')+'</table>';
+ const context={entity:{EntityID:13908,EntityName:'מור פנסיה מקיפה '}};
+ const result=parseMonthlyFundReport(html,13908,2022,'<ROWSET/>',context);
+ assert.equal(result.records.length,11);
+ assert.equal(result.records[0].REPORT_PERIOD,202202);
+ assert.equal(result.validation.annualExport.reason,'reporting-started-during-year');
+ assert.equal(result.validation.totals.HAAVAROT_BEIN_HAKRANOT,1208.99);
+ assert.throws(()=>parseMonthlyFundReport(html.replace('22/02/2022','22/02/2021'),13908,2022,'<ROWSET/>',context),/verified closed-fund or opening-year/);
+});
