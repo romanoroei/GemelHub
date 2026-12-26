@@ -1,4 +1,4 @@
-name: Embed the site's Heebo font for report previews
+name: Bundle original site icons for the native app preview
 "on":
   push:
     branches: [codex/flows-source-audit]
@@ -6,44 +6,42 @@ name: Embed the site's Heebo font for report previews
 permissions:
   contents: write
 jobs:
-  fonts:
+  icons:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: {ref: 'codex/flows-report'}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - name: Fetch the exact Hebrew and Latin font subsets used by GemelHub
+      - name: Embed the exact Font Awesome 6.4.0 assets used by index.html
         run: |
           node <<'NODE'
           const fs=require('node:fs');
-          const subsets=[
-            {url:'https://fonts.gstatic.com/s/heebo/v28/NGS6v5_NC0k9P9H0TbFzsQ.woff2',range:'U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F'},
-            {url:'https://fonts.gstatic.com/s/heebo/v28/NGS6v5_NC0k9P9H2TbE.woff2',range:'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'}
-          ];
           (async()=>{
-            let css='/* Heebo, the existing GemelHub font. SIL Open Font License: ../assets/fonts/Heebo-OFL.txt */\n';
-            for(const s of subsets){
-              const response=await fetch(s.url);if(!response.ok)throw Error('Font HTTP '+response.status);
-              const bytes=Buffer.from(await response.arrayBuffer());
-              if(bytes.toString('ascii',0,4)!=='wOF2')throw Error('Expected WOFF2');
-              css+="@font-face{font-family:Heebo;font-style:normal;font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,"+bytes.toString('base64')+") format('woff2');unicode-range:"+s.range+";}\n";
-              console.log('Verified official Heebo WOFF2',bytes.length);
+            const base='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/';
+            let response=await fetch(base+'css/all.min.css');if(!response.ok)throw Error('Icon stylesheet unavailable');
+            let css=await response.text();
+            css=css.replace(/,url\([^)]*\.ttf\)\s*format\(["']truetype["']\)/g,'');
+            const urls=[...new Set([...css.matchAll(/url\(([^)]*\.woff2)\)/g)].map(m=>m[1]))];
+            if(urls.length<3)throw Error('Expected the original icon font subsets');
+            for(const url of urls){
+              response=await fetch(new URL(url,base+'css/').href);if(!response.ok)throw Error('Icon font unavailable');
+              const bytes=Buffer.from(await response.arrayBuffer());if(bytes.toString('ascii',0,4)!=='wOF2')throw Error('Invalid icon font');
+              css=css.split('url('+url+')').join('url(data:font/woff2;base64,'+bytes.toString('base64')+')');
             }
-            const license=await fetch('https://raw.githubusercontent.com/google/fonts/main/ofl/heebo/OFL.txt');
-            if(!license.ok)throw Error('Missing font license');
-            const text=await license.text();if(!text.includes('SIL OPEN FONT LICENSE'))throw Error('Unexpected license');
-            fs.mkdirSync('assets/fonts',{recursive:true});
-            fs.writeFileSync('assets/fonts/Heebo-OFL.txt',text);
-            fs.writeFileSync('css/flows-font.css',css);
-          })().catch(e=>{console.error(e);process.exitCode=1});
+            response=await fetch(base+'LICENSE.txt');if(!response.ok)throw Error('Missing icon license');
+            const license=await response.text();
+            fs.writeFileSync('css/flows-preview-icons.css',css);
+            fs.writeFileSync('assets/fonts/Font-Awesome-LICENSE.txt',license);
+            console.log('Original icon font subsets embedded:',urls.length);
+          })().catch(e=>{console.error(e);process.exitCode=1;});
           NODE
-      - name: Commit preview font assets to the feature branch
+      - name: Save preview-only assets on the feature branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add css/flows-font.css assets/fonts/Heebo-OFL.txt
+          git add css/flows-preview-icons.css assets/fonts/Font-Awesome-LICENSE.txt
           if ! git diff --cached --quiet; then
-            git commit -m "Embed exact site Heebo font subsets for consistent report rendering"
+            git commit -m "Bundle original site icons for the integrated preview"
             git push
           fi
