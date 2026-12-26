@@ -29,7 +29,14 @@ test('flows opens inside the real app shell, preserves footer, and follows head-
   w.eval(read('js/config.js')+'\n'+read('js/leads.js')+'\n'+read('js/api.js')+'\n'+read('js/flows-core.js')+'\n'+read('js/flows-month-picker.js')+'\n'+read('js/flows.js')+'\n'+app+'\nwindow.TestApp=App;');
   await w.TestApp.init();await w.FlowReport.open();
   const d=w.document,flows=d.getElementById('flows-section');
-  assert.equal(flows.style.display,'block');assert.equal(d.getElementById('compare-section').style.display,'none');
+  assert.equal(flows.style.display,'block');
+  assert.ok(d.getElementById('flows-tracks-container').classList.contains('tracks-two-col-blocked'));
+  assert.ok(!d.getElementById('flows-tracks-container').classList.contains('tracks-two-col-active'));
+  Object.defineProperty(w,'scrollY',{configurable:true,value:400});
+  d.body.classList.add('sticky-gap-mask-active','mobile-sticky-header-fixed');
+  w.dispatchEvent(new w.Event('scroll'));
+  assert.equal(d.body.classList.contains('sticky-gap-mask-active'),false);
+  assert.equal(d.body.classList.contains('mobile-sticky-header-fixed'),false);assert.equal(d.getElementById('compare-section').style.display,'none');
   assert.equal(d.querySelectorAll('#category-tabs').length,1);assert.ok(d.querySelectorAll('.category-primary-nav [data-cat]').length>=8);
   const tab=d.querySelector('.category-action-nav .flows-tab');assert.equal(tab.previousElementSibling.dataset.cat,'h2h');assert.ok(tab.classList.contains('active'));assert.equal(tab.textContent,'גיוסיםופדיונות');
   assert.equal(d.querySelector('.site-footer').outerHTML,footer);assert.match(footer,/רישיון 00117164/);assert.match(footer,/המידע באתר נועד/);
