@@ -36,6 +36,7 @@ jobs:
           const plain=rendered.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
           const where=plain.indexOf('נתונים חודשיים');
           console.log('MONTHLY_RENDER',page.status,rendered.length,JSON.stringify(plain.slice(Math.max(0,where),Math.max(0,where)+6000)));
+          console.log('ASYNC_CONTEXT',JSON.stringify(rendered.split('\n').filter(l=>/doPostBack|AsyncLoad|AsyncPostBack|ScriptManager|ReportViewer1.*load/i.test(l)&&l.length<18000)));
           console.log('WEBFORMS_FIELDS',JSON.stringify([...rendered.matchAll(/<input[^>]+name="([^"]+)"[^>]+value="([^"]*)"/g)].map(m=>[m[1],m[2].slice(0,20)])));
           const xmlResp=await fetch(base+'/Parameters/ExportToXMLExternal',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',cookie:cookies},body:new URLSearchParams({vm:JSON.stringify(vm)}),signal:AbortSignal.timeout(60000)});
           const bytes=await xmlResp.arrayBuffer();const utf8=new TextDecoder().decode(bytes);const xml=utf8.includes('\uFFFD')?new TextDecoder('windows-1255').decode(bytes):utf8;
