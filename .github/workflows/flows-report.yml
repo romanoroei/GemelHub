@@ -52,7 +52,16 @@ jobs:
         with:
           name: flows-report
           path: |
+            index.html
             flows.html
+            css/style.css
+            js/app.js
+            js/config.js
+            js/api.js
+            js/leads.js
+            js/legal.js
+            assets/gemelhub-logo-print.svg
+            assets/gemelhub-logo-transparent.svg
             css/flows.css
             css/flows-font.css
             js/flows-month-picker.js
