@@ -1,9 +1,10 @@
-/* global FlowReportCore */
+/* global FlowReportCore, FlowMonthPicker */
 (function () {
   'use strict';
   const Core = FlowReportCore;
   const $ = id => document.getElementById(id);
   const table = $('flows-table');
+  const monthPickers = ['start','end'].map(id => FlowMonthPicker.create({input:$(id),trigger:$(id+'-trigger'),panel:$(id+'-picker'),display:$(id+'-display')}));
   const format = new Intl.NumberFormat('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const state = { data: null, start: null, end: null, metric: 'transfers', sort: { product: null, index: 0, direction: -1 }, report: null };
   const descriptions = {
@@ -145,6 +146,7 @@
     if (start < commonFirst || end > state.data.latestPeriod) throw new Error('בחרו טווח בין ' + monthLabel(commonFirst) + ' לבין ' + monthLabel(state.data.latestPeriod) + '.');
     state.start = start; state.end = end;
     $('start').value = monthInput(start); $('end').value = monthInput(end);
+    monthPickers.forEach(picker => picker.sync());
     document.querySelectorAll('[data-period]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.period === preset)));
     render();
     const params = new URLSearchParams({ start: String(start), end: String(end), metric: state.metric });
@@ -205,6 +207,7 @@
       for (const id of ['start', 'end']) {
         $(id).min = monthInput(first); $(id).max = monthInput(data.latestPeriod);
       }
+      monthPickers.forEach(picker => picker.configure(monthInput(first),monthInput(data.latestPeriod)));
       $('latest').textContent = 'חודש הדיווח האחרון: ' + monthLabel(data.latestPeriod);
       document.querySelectorAll('[data-period]').forEach(button => { button.disabled = false; });
       const params = new URLSearchParams(location.search);
