@@ -53,7 +53,7 @@ export async function buildFlowReportFile(repoRoot = root) {
   const data = collector.finish();
   data.source = 'רשות שוק ההון — גמל נט ופנסיה נט';
   data.pensionReportingLevel = 'fund';
-  data.pensionCashflowSource = 'Official PensionNet fund-level XML (HAAVAROT_BEIN_HAKRANOT)';
+  data.pensionCashflowSource = 'Official PensionNet fund-level monthly report; annual XML or verified closure-year report total';
   data.minimumPeriod = minimumPeriod;
   data.latestPeriod = Core.latestCommonPeriod(data);
   if (!data.latestPeriod) throw new Error('No common reporting month');
