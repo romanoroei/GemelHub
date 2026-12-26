@@ -403,6 +403,10 @@ const App = (() => {
       title: 'יכול להיות שאתה משלם ביוקר על הפנסיה שלך בלי לדעת',
       sub: 'השווה קרנות פנסיה כללית ומסלולים שונים על בסיס נתונים רשמיים ובחן האם אפשר לשפר תנאים.'
     },
+    flows: {
+      title: 'גיוסים ופדיונות',
+      sub: 'השוואת תנועות הכספים והיקף הנכסים לפי גוף מנהל, על בסיס נתוני גמל נט ופנסיה נט.'
+    },
     sandbox: {
       title: 'המעבדה שלי — תיק השקעות אישי',
       sub: 'בנה תיק השקעות מותאם אישית, השווה מסלולים ממגוון קטגוריות וקבל תמונה מלאה על הפיזור, התשואות ודמי הניהול שלך.'
@@ -715,6 +719,8 @@ const App = (() => {
     state.pendingInitialTableTopScroll = !!shouldStartAtFirstTable;
     if (handledSharedPortfolioUrl) {
       // Shared portfolio links handle their own navigation after loading.
+    } else if (urlApp === 'flows') {
+      switchToFlows();
     } else if (urlApp === 'h2h') {
       switchToH2H();
     } else if (urlApp === 'sandbox') {
@@ -1513,11 +1519,11 @@ const App = (() => {
       scroller.appendChild(button);
     });
 
-    const flowsLink = document.createElement('a');
-    flowsLink.href = 'flows.html';
-    flowsLink.className = 'mobile-product-category';
-    flowsLink.style.textDecoration = 'none';
-    flowsLink.textContent = 'המגייסים והפודים';
+    const flowsLink = document.createElement('button');
+    flowsLink.type = 'button';
+    flowsLink.className = 'mobile-product-category flows-tab' + (state.activeCategoryId === 'flows' ? ' is-active' : '');
+    flowsLink.textContent = 'גיוסים ופדיונות';
+    flowsLink.addEventListener('click', switchToFlows);
     scroller.appendChild(flowsLink);
 
     const editButton = document.createElement('button');
@@ -1746,7 +1752,7 @@ const App = (() => {
       <div class="mobile-category-sheet-divider"></div>
       <div class="mobile-category-section-title">מתקדם</div>
       <div class="mobile-category-sheet-extras">
-        <a href="flows.html" class="mob-opts-btn" style="text-decoration:none">המגייסים והפודים</a>
+        <button type="button" class="mob-opts-btn" data-mobile-app-action="flows">גיוסים ופדיונות</button>
         <button type="button" class="mobile-category-option mob-extra-range">
           <span class="mobile-category-option-icon">📅</span>
           <span class="mobile-category-option-label">טווח השקעה מותאם</span>
@@ -1937,7 +1943,7 @@ const App = (() => {
     const current = state.isHomePage ? 'home' : String(activeTarget || '');
     nav.querySelectorAll('[data-mobile-app-target]').forEach(item => {
       const target = item.dataset.mobileAppTarget;
-      const isFundPage = !state.isHomePage && !['h2h', 'sandbox', 'more'].includes(current);
+      const isFundPage = !state.isHomePage && !['h2h', 'sandbox', 'flows', 'more'].includes(current);
       const active = (target !== 'funds' && target !== 'sidebar-filter' && target === current) ||
         (target === 'funds' && isFundPage) ||
         (target === 'sidebar-filter' && (current === 'h2h' ? !!state.h2h.metricsOpen : document.body.classList.contains('mobile-filter-open'))) ||
@@ -1947,7 +1953,7 @@ const App = (() => {
       item.classList.toggle('is-active', active);
       item.setAttribute('aria-current', active ? 'page' : 'false');
       if (target === 'filter' || target === 'sidebar-filter') {
-        const disabled = state.isHomePage || current === 'sandbox';
+        const disabled = state.isHomePage || current === 'sandbox' || current === 'flows';
         item.disabled = disabled;
         item.setAttribute('aria-disabled', disabled ? 'true' : 'false');
         item.classList.toggle('is-disabled', disabled);
@@ -2026,6 +2032,8 @@ const App = (() => {
         } else {
           openMobileFilterDrawer();
         }
+      } else if (action === 'flows') {
+        switchToFlows();
       } else if (action === 'h2h') {
         switchToH2H();
       } else if (action === 'sandbox') {
@@ -3114,12 +3122,6 @@ const App = (() => {
       button.draggable = true;
       primaryNav.appendChild(button);
     });
-    const flowsTab = document.createElement('a');
-    flowsTab.href = 'flows.html';
-    flowsTab.className = 'cat-tab';
-    flowsTab.style.textDecoration = 'none';
-    flowsTab.innerHTML = '<span class="tab-icon" aria-hidden="true">↔</span><span class="cat-label">המגייסים והפודים</span>';
-    primaryNav.appendChild(flowsTab);
     setupDesktopCategoryDrag(primaryNav);
     const sandboxBtn = document.createElement('button');
     sandboxBtn.className = 'cat-tab sandbox-tab';
@@ -3134,6 +3136,14 @@ const App = (() => {
     h2hBtn.innerHTML = '<span class="tab-icon"><i class="fas fa-balance-scale" aria-hidden="true"></i></span><span class="cat-label">ראש<br>בראש</span><span class="h2h-tab-badge" style="display:none"></span>';
     h2hBtn.addEventListener('click', () => { window.scrollTo({top:0,behavior:'smooth'}); switchToH2H(); });
     actionNav.appendChild(h2hBtn);
+    const flowsTab = document.createElement('button');
+    flowsTab.type = 'button';
+    flowsTab.className = 'cat-tab flows-tab';
+    flowsTab.dataset.cat = 'flows';
+    flowsTab.innerHTML = '<span class="tab-icon"><i class="fas fa-exchange-alt" aria-hidden="true"></i></span><span class="cat-label">גיוסים<br>ופדיונות</span>';
+    flowsTab.addEventListener('click', switchToFlows);
+    actionNav.appendChild(flowsTab); // RTL flex: immediately left of head-to-head.
+
     updateH2HTabBadge(getPersistedH2HItemCount());
 
     document.addEventListener('click', closeCategoryMenus);
@@ -3470,7 +3480,38 @@ const App = (() => {
     }
   }
 
+  function switchToFlows() {
+    state.isHomePage = false;
+    state.activeCategoryId = 'flows';
+    state.compareMode = 'tracks';
+    state.pendingCompareMode = null;
+    state.advancedOptionsOpen = false;
+    state.displayOptionsOpen = false;
+    state.customRange.open = false;
+    closeMobileCategorySheet();
+    document.body.classList.remove('mobile-filter-open');
+    updateHeroContent('flows');
+    updateAppPageUrl('flows');
+    setActiveTab('flows');
+    showSection('flows');
+    document.getElementById('page-main-title').textContent = 'גיוסים ופדיונות';
+    stopRotatingCtaPopup();
+    window.scrollTo({top:0,left:0,behavior:'smooth'});
+    window.FlowReport.open();
+  }
+
   function showSection(section) {
+    const flows = document.getElementById('flows-section');
+    if (flows) flows.style.display = section === 'flows' ? 'block' : 'none';
+    document.body.classList.toggle('flows-active', section === 'flows');
+    const mobileHeader = document.querySelector('.mobile-table-logo-bar');
+    const mobileRail = document.getElementById('mobile-product-rail');
+    const destination = section === 'flows' ? document.getElementById('flows-mobile-header') : document.getElementById('tracks-area');
+    if (destination) for (const node of [mobileHeader,mobileRail]) {
+      if (!node) continue;
+      if (section === 'flows') destination.appendChild(node);
+      else destination.insertBefore(node,document.getElementById('tracks-container'));
+    }
     document.getElementById('home-section').style.display    = section==='home'       ? 'block' : 'none';
     document.getElementById('compare-section').style.display = section==='comparison' ? 'block' : 'none';
     document.getElementById('h2h-section').style.display     = section==='h2h'        ? 'block' : 'none';
@@ -3615,6 +3656,7 @@ const App = (() => {
   function updateComparisonUrl() {
     const url = new URL(window.location.href);
     url.searchParams.delete('app');
+    for (const key of ['start','end','metric']) url.searchParams.delete(key);
     if (state.activeCategoryId) {
       url.searchParams.set('cat', state.activeCategoryId);
       if (getCurrentCompareMode() === 'actuarial') {
@@ -3644,6 +3686,7 @@ const App = (() => {
     url.searchParams.delete('view');
     url.searchParams.delete('fund');
     url.searchParams.delete('provider');
+    if (appId !== 'flows') for (const key of ['start','end','metric']) url.searchParams.delete(key);
     if (appId) url.searchParams.set('app', appId);
     else url.searchParams.delete('app');
     history.replaceState({ app: appId || 'home' }, '', url.toString());
