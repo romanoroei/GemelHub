@@ -548,7 +548,8 @@ const App = (() => {
     if (
       document.body.classList.contains('fund-page') ||
       document.body.classList.contains('h2h-active') ||
-      document.body.classList.contains('sandbox-active')
+      document.body.classList.contains('sandbox-active') ||
+      document.body.classList.contains('flows-active')
     ) {
       document.body.classList.remove('sticky-gap-mask-active');
       return;
@@ -570,7 +571,8 @@ const App = (() => {
       !hero ||
       !isMobile ||
       document.body.classList.contains('h2h-active') ||
-      document.body.classList.contains('sandbox-active')
+      document.body.classList.contains('sandbox-active') ||
+      document.body.classList.contains('flows-active')
     ) {
       document.body.classList.remove('mobile-sticky-header-fixed');
       document.documentElement.style.removeProperty('--mobile-sticky-header-h');
@@ -3526,6 +3528,9 @@ const App = (() => {
     document.body.classList.toggle('mobile-more-active', section === 'more');
     if (section === 'sandbox') hideSandboxSearchControls();
     syncHeaderContext(section);
+    updateStickyGapMask();
+    updateMobileStickyHeader();
+    if (section === 'flows') { hideMobileStickyThead(); clearMobileStickyCompactBlock(); }
   }
 
   function switchToMobileMorePage() {
@@ -5256,7 +5261,7 @@ const App = (() => {
 
   function updateMobileStickyThead() {
     const isMobile = window.matchMedia && window.matchMedia('(max-width: 1024px)').matches;
-    if (!isMobile || getCurrentCompareMode() !== 'tracks') {
+    if (!isMobile || getCurrentCompareMode() !== 'tracks' || document.body.classList.contains('flows-active')) {
       hideMobileStickyThead();
       clearMobileStickyCompactBlock();
       return;
