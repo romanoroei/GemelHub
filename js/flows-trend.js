@@ -51,21 +51,18 @@
   const signed=n=>(n>0?'+':'')+fmt.format(n);
   function createPopup({table,getContext}){
     const doc=table.ownerDocument,win=doc.defaultView,ns='http://www.w3.org/2000/svg';
-    let reader=null,active=null,pinned=false,openTimer=null,closeTimer=null,current=null,restoringFocus=false;
+    let reader=null,active=null;
     const card=doc.createElement('section');card.className='flow-trend-popover';card.id='flow-trend-popover';card.hidden=true;
     card.setAttribute('role','dialog');card.setAttribute('aria-modal','false');card.setAttribute('aria-labelledby','flow-trend-title');
     card.innerHTML='<div class="flow-trend-head"><div><h3 id="flow-trend-title"></h3><p class="flow-trend-subtitle"></p></div><button type="button" class="flow-trend-close" aria-label="סגירת גרף המגמה">×</button></div><p class="flow-trend-range"></p><div class="flow-trend-stats"></div><div class="flow-trend-chart"></div><p class="flow-trend-readout" aria-live="polite"></p><p class="flow-trend-note"></p><ol class="sr-only flow-trend-values"></ol>';
     doc.body.append(card);
     const $=selector=>card.querySelector(selector),closeButton=$('.flow-trend-close');
-    function clearTimers(){win.clearTimeout(openTimer);win.clearTimeout(closeTimer);}
     function close(restore=false){
-      clearTimers();
       const previous=active;
       if(previous){previous.removeAttribute('aria-describedby');previous.setAttribute('aria-expanded','false');previous.classList.remove('flow-trend-active');}
-      active=null;pinned=false;current=null;card.hidden=true;
-      if(restore&&previous?.isConnected){restoringFocus=true;previous.focus({preventScroll:true});restoringFocus=false;}
+      active=null;card.hidden=true;
+      if(restore&&previous?.isConnected)previous.focus({preventScroll:true});
     }
-    function scheduleClose(){win.clearTimeout(openTimer);if(!pinned)closeTimer=win.setTimeout(()=>close(),180);}
     function position(){
       if(!active||card.hidden)return;
       const width=Math.min(540,win.innerWidth-24),rect=active.getBoundingClientRect();
@@ -117,14 +114,14 @@
       });
       host.append(svg);readout(trend.points.at(-1));
     }
-    function show(cell,pin=false,focusClose=false){
+    function show(cell,focusClose=false){
       clearTimers();
       const context=getContext();if(!reader||!context||!cell?.isConnected)return;
       const product=cell.dataset.product,metric=cell.dataset.metric;
       const providerIds=cell.dataset.trendTotal==='true'?context.providerIds:[cell.dataset.provider];
       const trend=reader({providerIds,product,metric,end:context.end});
       if(active&&active!==cell){active.removeAttribute('aria-describedby');active.setAttribute('aria-expanded','false');active.classList.remove('flow-trend-active');}
-      active=cell;pinned=pin;current=trend;
+      active=cell;
       cell.classList.add('flow-trend-active');cell.setAttribute('aria-expanded','true');cell.setAttribute('aria-describedby',card.id);
       $('#flow-trend-title').textContent=Core.metrics.find(m=>m.id===metric).label+' · '+Core.products.find(p=>p.id===product).label;
       $('.flow-trend-subtitle').textContent=cell.dataset.providerLabel;
@@ -151,27 +148,16 @@
       card.hidden=false;chart(trend);position();
       if(focusClose)closeButton.focus({preventScroll:true});
     }
-    table.addEventListener('pointerover',event=>{
-      if(event.pointerType==='touch'||pinned)return;
-      const cell=event.target.closest('td[data-metric]');if(!cell||cell===active||cell.contains(event.relatedTarget))return;
-      clearTimers();openTimer=win.setTimeout(()=>show(cell),100);
-    });
-    table.addEventListener('pointerout',event=>{
-      const cell=event.target.closest('td[data-metric]');if(!cell||cell.contains(event.relatedTarget)||card.contains(event.relatedTarget))return;scheduleClose();
-    });
-    table.addEventListener('focusin',event=>{const cell=event.target.closest('td[data-metric]');if(cell&&!restoringFocus)show(cell);});
-    table.addEventListener('focusout',event=>{if(!card.contains(event.relatedTarget)&&!active?.contains(event.relatedTarget))scheduleClose();});
     table.addEventListener('click',event=>{
       const cell=event.target.closest('td[data-metric]');if(!cell)return;
-      if(active===cell&&pinned)close();else show(cell,true);
+      if(active===cell)close();else show(cell);
     });
     table.addEventListener('keydown',event=>{
       const cell=event.target.closest('td[data-metric]');
-      if(cell&&(event.key==='Enter'||event.key===' ')){event.preventDefault();show(cell,true,true);}
+      if(cell&&(event.key==='Enter'||event.key===' ')){event.preventDefault();show(cell,true);}
     });
-    card.addEventListener('pointerenter',()=>win.clearTimeout(closeTimer));card.addEventListener('pointerleave',scheduleClose);
     closeButton.addEventListener('click',()=>close(true));
-    doc.addEventListener('keydown',event=>{if(!card.hidden&&event.key==='Escape'){event.preventDefault();close(pinned);}});
+    doc.addEventListener('keydown',event=>{if(!card.hidden&&event.key==='Escape'){event.preventDefault();close(true);}});
     const outside=event=>{if(active&&!card.contains(event.target)&&!active.contains(event.target))close();};
     doc.addEventListener('pointerdown',outside);doc.addEventListener('click',outside);doc.addEventListener('focusin',outside);
     doc.addEventListener('scroll',event=>{if(!card.hidden&&!card.contains(event.target))close();},true);
