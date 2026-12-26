@@ -97,13 +97,16 @@ export function parseMonthlyFundReport(html, fundId, year, annualXml, context = 
     const plain=cleanText(html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'')
       .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,''));
     const closure=plain.match(/(\d{2})\/(\d{2})\/(\d{4})\s+תאריך סיום פעילות/);
+    const established=plain.match(/(\d{2})\/(\d{2})\/(\d{4})\s+תאריך הקמה/);
+    const openingYear=established&&Number(established[3])===year;
+    const validClosure=closure&&Number(closure[3])<=year;
     const entity=context.entity;
-    if (!closure || Number(closure[3])>year || !entity ||
-      Number(entity.EntityID)!==Number(fundId) || !plain.includes(entity.EntityName) ||
+    if (!(validClosure||openingYear) || !entity ||
+      Number(entity.EntityID)!==Number(fundId) || !plain.includes(cleanText(entity.EntityName)) ||
       !new RegExp('(?:^|\\s)'+String(fundId)+'\\s+מספר קרן(?:\\s|$)').test(plain)) {
-      throw new Error('Empty annual XML without verified closed-fund identity');
+      throw new Error('Empty annual XML without verified closed-fund or opening-year identity: '+fundId+' / '+year);
     }
-    if(Number(closure[3])<year){
+    if(validClosure&&Number(closure[3])<year){
       const cashflowRows=leafCells.filter(c=>(c.length===9||c.length===10)&&monthNames.includes(c.at(-1)));
       if(cashflowRows.some(c=>c.slice(0,4).map(amount).some(n=>n!==null&&Math.abs(n)>0.005))){
         throw new Error('Official cashflows reported after verified fund closure');
@@ -122,12 +125,12 @@ export function parseMonthlyFundReport(html, fundId, year, annualXml, context = 
     const total=leafCells.filter(c=>(c.length===9||c.length===10)&&c.at(-1)==='סה"כ'&&c.slice(0,4).every(v=>amount(v)!==null));
     if(total.length!==1)throw new Error('Missing unique official closed-fund cashflow total');
     const [net,transfers,withdrawals,deposits]=total[0].slice(0,4).map(amount);
-    annual={start:year*100+1,end:year*100+Number(closure[2]),source:{
-      SHM_KRN:entity.EntityName,SHM_HEVRA_MENAHELET:valueFor('חברה מנהלת'),
+    annual={start:year*100+(openingYear?Number(established[2]):1),end:year*100+(validClosure?Number(closure[2]):12),source:{
+      SHM_KRN:cleanText(entity.EntityName),SHM_HEVRA_MENAHELET:valueFor('חברה מנהלת'),
       SHM_TAAGID_SHOLET:valueFor('תאגיד שולט'),
       HAAVAROT_BEIN_HAKRANOT:transfers,HAFKADOT_LLO_HAAVAROT:deposits,
       MSHICHOT_LLO_HAAVAROT:withdrawals,TZVIRA_NETO:net}};
-    reconciliation='closed-fund-monthly-report-total';
+    reconciliation=openingYear?'opening-year-monthly-report-total':'closed-fund-monthly-report-total';
   } else annual = parseFundYearXml(annualXml, fundId, year);
   const source = annual.source;
   const reportTotals=leafCells.filter(c=>(c.length===9||c.length===10)&&c.at(-1)==='סה"כ'&&c.slice(0,4).every(v=>amount(v)!==null));
@@ -174,7 +177,7 @@ export function parseMonthlyFundReport(html, fundId, year, annualXml, context = 
     matches:fields.every(key=>Math.abs(referenceTotals[key]-source[key])<=0.12),
     totals:Object.fromEntries(fields.map(key=>[key,source[key]])),
     differences:Object.fromEntries(fields.map(key=>[key,Number((referenceTotals[key]-source[key]).toFixed(2))]))
-  } : {available:false,reason:'fund-closed-before-year-end'};
+  } : {available:false,reason:reconciliation==='opening-year-monthly-report-total'?'reporting-started-during-year':'fund-closed-before-year-end'};
   if(annualExport.matches===false){
     annualExport.omittedMonthCandidates=records.filter(r=>fields.every(key=>Math.abs(r[key]-annualExport.differences[key])<0.025))
       .map(r=>r.REPORT_PERIOD);
