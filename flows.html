@@ -7,16 +7,17 @@
   <meta name="description" content="דוח ניודים ותזרים לפי גוף מנהל בגמל, השתלמות, גמל להשקעה ופנסיה מקיפה. השוואה חודשית, שנתית וטווח תאריכים לבחירתכם.">
   <meta name="theme-color" content="#0c2134">
   <link rel="icon" href="assets/favicon-32.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/flows.css?v=2">
+  <link rel="stylesheet" href="css/flows-font.css?v=1">
+  <link rel="stylesheet" href="css/style.css?v=allocation-locks-20261101">
+  <link rel="stylesheet" href="css/flows.css?v=4">
   <script defer src="js/flows-core.js?v=3"></script>
-  <script defer src="js/flows.js?v=3"></script>
+  <script defer src="js/flows-month-picker.js?v=1"></script>
+  <script defer src="js/flows.js?v=4"></script>
 </head>
-<body>
+<body class="flows-page">
 <a class="skip" href="#report">דלג לדוח</a>
 <header class="flows-site-header">
-  <div class="brand-hero"><h1>המגייסים והפודים</h1><p>תנועות הכספים והיקף הנכסים בגמל, בהשתלמות, בגמל להשקעה ובפנסיה מקיפה</p></div>
+  <section class="hero-banner" aria-label="כותרת ראשית"><div class="hero-content"><h1 class="hero-title">המגייסים והפודים</h1><p class="hero-sub">תנועות הכספים והיקף הנכסים בגמל, בהשתלמות, בגמל להשקעה ובפנסיה מקיפה</p></div></section>
   <nav class="category-tabs-bar" aria-label="קטגוריות GemelHub">
     <div class="category-tabs-inner">
       <a class="category-brand" href="index.html" aria-label="GemelHub — דף הבית"><img src="assets/gemelhub-logo-print.svg" alt="GemelHub"></a>
@@ -45,8 +46,26 @@
       <button type="button" data-period="five" aria-pressed="false">5 שנים</button>
     </div>
     <form id="range-form">
-      <label>מחודש<input id="start" name="start" type="month" required></label>
-      <label>עד חודש<input id="end" name="end" type="month" required></label>
+      <div class="flow-month-field">
+        <span id="start-label">מחודש</span>
+        <input id="start" name="start" type="hidden">
+        <button type="button" class="month-trigger" id="start-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="start-picker" aria-labelledby="start-label start-display" disabled><span id="start-display">בחרו חודש</span><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M7 3v4m10-4v4M4 10h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+        <div id="start-picker" class="month-picker" role="dialog" aria-labelledby="start-picker-title" hidden>
+          <div class="month-picker-head"><button type="button" data-year-step="-1" aria-label="השנה הקודמת">›</button><label><span class="sr-only" id="start-picker-title">בחירת מחודש</span><select aria-label="שנה לבחירת מחודש"></select></label><button type="button" data-year-step="1" aria-label="השנה הבאה">‹</button></div>
+          <div class="month-grid" role="group" aria-label="חודשים, מינואר מימין עד דצמבר משמאל"></div>
+          <button type="button" class="month-picker-close">סגירה</button>
+        </div>
+      </div>
+      <div class="flow-month-field">
+        <span id="end-label">עד חודש</span>
+        <input id="end" name="end" type="hidden">
+        <button type="button" class="month-trigger" id="end-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="end-picker" aria-labelledby="end-label end-display" disabled><span id="end-display">בחרו חודש</span><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M7 3v4m10-4v4M4 10h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+        <div id="end-picker" class="month-picker" role="dialog" aria-labelledby="end-picker-title" hidden>
+          <div class="month-picker-head"><button type="button" data-year-step="-1" aria-label="השנה הקודמת">›</button><label><span class="sr-only" id="end-picker-title">בחירת עד חודש</span><select aria-label="שנה לבחירת עד חודש"></select></label><button type="button" data-year-step="1" aria-label="השנה הבאה">‹</button></div>
+          <div class="month-grid" role="group" aria-label="חודשים, מינואר מימין עד דצמבר משמאל"></div>
+          <button type="button" class="month-picker-close">סגירה</button>
+        </div>
+      </div>
       <button type="submit" class="apply">הצג טווח</button>
     </form>
     <div class="filters">
@@ -66,8 +85,8 @@
   <p class="explanation" id="metric-description">ניוד נטו הוא יתרת ההעברות לקופות ומהן. בפנסיה הנתונים נלקחים ישירות מדיווח הקרן המקיפה בפנסיה נט.</p>
   <p class="source-note">נכסים מוצגים כיתרה לסוף חודש הסיום שנבחר, ותנועות כספים כסכום מצטבר בתקופה. מקור הנתונים כולל ניוד נטו בלבד; אין בו פירוט נפרד של ניוד נכנס ויוצא. הפקדות ומשיכות הן מדדים נפרדים ואינן תחליף לפירוט הניודים.</p>
   <div id="notice" role="status" aria-live="polite"></div>
-  <section class="report-card" aria-label="טבלת הגיוסים והפדיונות">
-    <div class="report-heading"><div><h2 id="table-title">ניוד נטו לפי גוף מנהל</h2><p id="range-label"></p></div><span id="row-count"></span></div>
+  <section class="report-card track-block" aria-label="טבלת הגיוסים והפדיונות">
+    <div class="report-heading track-header"><div><h2 id="table-title">ניוד נטו לפי גוף מנהל</h2><p id="range-label"></p></div><span id="row-count"></span></div>
     <div class="table-scroll" role="region" tabindex="0" aria-label="טבלת נתונים — ניתן לגלול אופקית">
       <table id="flows-table"><caption class="sr-only">דוח לפי גוף מנהל ומוצר, במיליוני שקלים</caption><thead></thead><tbody><tr><td>טוען נתונים…</td></tr></tbody><tfoot></tfoot></table>
     </div>
