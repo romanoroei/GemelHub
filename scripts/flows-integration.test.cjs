@@ -42,6 +42,31 @@ test('flows opens inside the real app shell, preserves footer, and follows head-
   assert.equal(d.querySelector('.site-footer').outerHTML,footer);assert.match(footer,/רישיון 00117164/);assert.match(footer,/המידע באתר נועד/);
   assert.ok(d.querySelector('#flows-table').classList.contains('track-table'));assert.ok(d.querySelector('#flows-table tfoot tr').classList.contains('average-row'));
   assert.ok(d.querySelector('#flows-tracks-container .track-name'));assert.ok(d.querySelector('#flows-table tbody .prov-name-text'));
+
+  // Compare heading/summary typography selectors with a native wide table.
+  const reference=d.getElementById('tracks-container');
+  reference.className='tracks-compact-view tracks-two-col-blocked';
+  const referenceCard=d.querySelector('#flows-tracks-container .track-block').cloneNode(true);
+  referenceCard.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+  const referenceName=referenceCard.querySelector('.track-name'),actions=d.createElement('span');actions.className='track-name-actions';
+  referenceName.before(actions);actions.append(referenceName);
+  reference.replaceChildren(referenceCard);
+  const typography=[...read('css/style.css').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m=>/(?:^|;)\s*(?:font(?:-(?:family|size|weight|style))?|line-height|letter-spacing)\s*:/.test(m[2]));
+  let matched=0;
+  for(const selector of ['.track-category','.track-name','thead th:nth-child(2)','thead th:nth-child(3)','tfoot .average-row td:nth-child(2)','tfoot .average-row td:nth-child(3)']){
+   const actual=d.querySelector('#flows-tracks-container '+selector),expected=referenceCard.querySelector(selector);
+   for(const rule of typography){
+    const target=rule[1].replace(/\/\*[\s\S]*?\*\//g,'').trim();
+    if(!target||target.startsWith('@'))continue;
+    let a,b;try{a=actual.matches(target);b=expected.matches(target);}catch{continue;}
+    if(a||b)matched++;assert.equal(a,b,'Typography context differs for '+selector+' in '+target);
+   }
+  }
+  assert.ok(matched>10);
+  reference.replaceChildren();
+  const layout=d.createElement('style');layout.textContent=read('css/flows.css');d.head.append(layout);
+  assert.equal(w.getComputedStyle(d.getElementById('flows-tracks-container')).gridTemplateColumns,'minmax(0,1fr)');
+
   // Native tab switching hides this section and returning restores its controls/data.
   d.querySelector('.category-action-nav [data-cat="sandbox"]').click();
   assert.equal(flows.style.display,'none');assert.equal(d.querySelector('.site-footer').outerHTML,footer);
