@@ -40,11 +40,17 @@
     if (cell.missing[index] || state.report.missingMonths[product].length) return null;
     return cell.values[index];
   }
+  function rowTotal(entry,index) {
+    const present=Core.products.filter(p=>entry.products[p.id]);
+    const values=present.map(p=>valueFor(entry,p.id,index));
+    return !values.length||values.some(v=>v===null)?null:values.reduce((sum,v)=>sum+v,0);
+  }
   function sortedRows() {
     const { product, index, direction } = state.sort;
     return [...state.report.rows].sort((a, b) => {
       if (product === 'name') return direction * a.label.localeCompare(b.label, 'he');
       const value = entry => {
+        if (product === 'total') return rowTotal(entry,index);
         if (product) return valueFor(entry, product, index);
         const defaultIndex = state.metric === 'detail' ? 0 : Core.metrics.findIndex(m => m.id === state.metric);
         const known = Core.products.map(p => valueFor(entry, p.id, defaultIndex)).filter(v => v !== null);
@@ -77,6 +83,7 @@
     for(const product of Core.products)for(const metric of visible){
       const col=document.createElement('col');col.dataset.product=product.id;columns.append(col);
     }
+    if(!detailed){const col=document.createElement('col');col.className='flow-total-column';columns.append(col);}
     table.insertBefore(columns,table.tHead);
     const head = table.tHead;
     head.replaceChildren();
@@ -109,6 +116,7 @@
         first.append(th);
       }
     }
+    if(!detailed){const th=document.createElement('th');th.scope='col';th.id='flow-total-heading';th.className='flow-row-total';sortable(th,'סך הכול','total',visible[0].index);first.append(th);}
     table.tBodies[0].replaceChildren();
     table.tFoot.replaceChildren();
     const appendRow = (entry, section) => {
@@ -150,11 +158,20 @@
           if (metric.id === 'transfers' || metric.id === 'net') cell.classList.add(rounded < 0 ? 'negative' : rounded > 0 ? 'positive' : 'neutral');
         }
       }
+      if(!detailed){
+        const cell=row.insertCell(),value=rowTotal(entry,visible[0].index);
+        cell.className='yield-cell flow-metric flow-row-total';
+        cell.setAttribute('headers','flow-provider-heading flow-total-heading');
+        cell.textContent=value===null?'—':format.format(Math.abs(value)<0.05?0:value);
+        cell.title='סך ארבעת המוצרים המוצגים; מוצרים ללא פעילות אינם נכללים. נתון חסר מונע סיכום מלא.';
+        if(value===null)cell.classList.add('missing');
+        else if(['transfers','net'].includes(visible[0].id))cell.classList.add(value<0?'negative':value>0?'positive':'neutral');
+      }
     };
     const rows = sortedRows();
     if (!rows.length) {
       const cell = table.tBodies[0].insertRow().insertCell();
-      cell.colSpan = 1 + Core.products.length * visible.length;
+      cell.colSpan = 1 + Core.products.length * visible.length + (detailed?0:1);
       cell.textContent = 'לא נמצאו נתונים התואמים לטווח ולסינון שנבחרו.';
     } else {
       rows.forEach(row => appendRow(row, table.tBodies[0]));
@@ -199,14 +216,15 @@
     const safeLabel = text => /^[=+\-@\t\r\n]/.test(text) ? "'" + text : text;
     const lines = [
       ['דוח המגייסים והפודים — מיליוני שקלים', monthLabel(state.start), monthLabel(state.end)],
-      ['גוף מנהל', ...Core.products.flatMap(p => visible.map(m => p.label + ' — ' + m.label))]
+      ['גוף מנהל', ...Core.products.flatMap(p => visible.map(m => p.label + ' — ' + m.label)),...(state.metric==='detail'?[]:['סך הכול'])]
     ];
     for (const entry of [...sortedRows(), state.report.totals]) lines.push([
       safeLabel(entry.label),
       ...Core.products.flatMap(p => visible.map(m => {
         const v = valueFor(entry, p.id, m.index);
         return v === null ? '' : v.toFixed(2);
-      }))
+      })),
+      ...(state.metric==='detail'?[]:[rowTotal(entry,visible[0].index)?.toFixed(2)??''])
     ]);
     const blob = new Blob(['\uFEFF', lines.map(row => row.map(quote).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob), a = document.createElement('a');
