@@ -7,7 +7,7 @@
   const format = new Intl.NumberFormat('he-IL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const state = { data: null, start: null, end: null, metric: 'transfers', sort: { product: null, index: 0, direction: -1 }, report: null };
   const descriptions = {
-    transfers: 'ניוד נטו הוא יתרת ההעברות לקופות ומהן. העברות בין מסלולים באותו גוף מתקזזות בסיכום הגוף והמוצר.',
+    transfers: 'ניוד נטו הוא יתרת ההעברות בין גופים בתקופה שנבחרה. בפנסיה הנתון נלקח ישירות מהדיווח הרשמי ברמת הקרן.',
     deposits: 'הפקדות הן כספים שהופקדו לקופות; הן אינן ניודים נכנסים.',
     withdrawals: 'משיכות הן כספים שנמשכו מהקופות; הן אינן ניודים יוצאים.',
     net: 'תזרים נטו כולל הפקדות, משיכות והעברות, לפי שדה התזרים נטו בדיווח.',
@@ -194,7 +194,7 @@
       const response = await fetch('data/ckan/flows-report.json', { cache: 'no-cache' });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const data = await response.json();
-      if (data.schema !== 1 || data.unit !== 'NIS_MILLIONS' || !Array.isArray(data.rows) || !Core.latestCommonPeriod(data)) throw new Error('Invalid report data');
+      if (data.schema !== 2 || data.pensionReportingLevel !== 'fund' || data.unit !== 'NIS_MILLIONS' || !Array.isArray(data.rows) || !Core.latestCommonPeriod(data)) throw new Error('Invalid report data');
       state.data = data;
       state.data.latestPeriod = Core.latestCommonPeriod(data);
       const first = Math.max(...Core.products.map(p => data.coverage[p.id][0]));
