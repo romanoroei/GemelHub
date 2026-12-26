@@ -29,8 +29,10 @@ test('the delivered self-contained preview boots the real app shell even with op
   assert.equal(d.querySelectorAll('#category-tabs').length,1);
   assert.match(d.querySelector('.footer-disclaimer').textContent,/המידע באתר נועד לספק/);
   assert.ok(d.querySelector('#flows-table tfoot .average-row'));
-  assert.equal(d.getElementById('start').value,'2026-01');assert.equal(d.getElementById('end').value,'2026-09');
-  assert.equal(d.getElementById('metric').value,'assets');
+  assert.equal(d.getElementById('start').value,'2026-11');assert.equal(d.getElementById('end').value,'2026-11');
+  assert.equal(d.getElementById('metric').value,'transfers');
+  assert.match(d.getElementById('table-title').textContent,/ניוד נטו/);
+  assert.match(d.querySelector('#flows-table thead th:first-child').textContent,/גוף מנהל/);
   assert.ok(d.querySelectorAll('.category-primary-nav [data-cat]').length>=8);
  }finally{dom.window.close();}
 });
