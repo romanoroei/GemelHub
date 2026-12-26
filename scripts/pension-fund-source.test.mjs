@@ -69,7 +69,7 @@ test('closed historical fund uses verified closure identity and displayed report
   assert.equal(parsed.records[0].MSHICHOT_LLO_HAAVAROT,707.30);
   assert.throws(()=>parseMonthlyFundReport(html,168,2026,'<ROWSET></ROWSET>'),/verified closed-fund/);
   assert.throws(()=>parseMonthlyFundReport(html.replace('168 מספר קרן','170 מספר קרן'),168,2026,'<ROWSET/>',{entity}),/verified closed-fund/);
-  assert.throws(()=>parseMonthlyFundReport(html.replace('20/11/2026','20/11/2025'),168,2026,'<ROWSET/>',{entity}),/verified closed-fund/);
+  assert.throws(()=>parseMonthlyFundReport(html.replace('20/11/2026','20/11/2027'),168,2026,'<ROWSET/>',{entity}),/verified closed-fund/);
 });
 
 test('official 2022 Menora annual XML omission never removes September from monthly totals',()=>{
@@ -84,4 +84,16 @@ test('official 2022 Menora annual XML omission never removes September from mont
   assert.equal(result.records.find(r=>r.REPORT_PERIOD===202209).HAAVAROT_BEIN_HAKRANOT,82.33);
   assert.equal(result.validation.totals.HAAVAROT_BEIN_HAKRANOT,177.89);
   assert.throws(()=>parseMonthlyFundReport(table.replace('10426.10','10000.00'),168,2022,xml),/do not reconcile/);
+});
+
+test('stale CKAN parent metadata after an official closure never creates phantom fund flows',()=>{
+  const html='<p>מיטב דש פנסיה מקיפה 15/11/2021 תאריך סיום פעילות 1032 מספר קרן</p>';
+  const context={entity:{EntityID:1032,EntityName:'מיטב דש פנסיה מקיפה'}};
+  const result=parseMonthlyFundReport(html,1032,2022,'<ROWSET/>',context);
+  assert.deepEqual(result.records,[]);
+  assert.equal(result.validation.status,'inactive-after-closure');
+  assert.equal(result.validation.closurePeriod,202111);
+  const nonzero='<tr>'+['1','0','0','1','0','0','0','0','ינואר'].map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+  assert.throws(()=>parseMonthlyFundReport(html+nonzero,1032,2022,'<ROWSET/>',context),/after verified fund closure/);
+  assert.throws(()=>parseMonthlyFundReport(html.replace('1032 מספר קרן','168 מספר קרן'),1032,2022,'<ROWSET/>',context),/verified closed-fund/);
 });
