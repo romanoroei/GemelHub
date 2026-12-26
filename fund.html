@@ -45,8 +45,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" />
-  <link rel="stylesheet" href="css/style.css?v=actuarial-mobile-20260823" />
-  <link rel="stylesheet" href="css/fund.css?v=score-modal-readability-20260822" />
+  <link rel="stylesheet" href="css/style.css?v=flows-nav-20261226" />
+  <link rel="stylesheet" href="css/fund.css?v=flows-nav-20261226" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head>
 <body class="fund-page">
@@ -2971,7 +2971,11 @@ function buildFundPageHeader() {
     label: 'ראש<br>בראש', className: 'h2h-tab', href: 'index.html?app=h2h'
   });
   h2hLink.innerHTML = '<span class="tab-icon"><i class="fas fa-balance-scale" aria-hidden="true"></i></span><span class="cat-label">ראש<br>בראש</span><span class="h2h-tab-badge" style="display:none"></span>';
-  actionNav.append(sandboxLink, h2hLink);
+  const flowsLink = makeLink({ id: 'flows', label: '' }, {
+    label: 'גיוסים<br>ופדיונות', className: 'flows-tab', href: 'index.html?app=flows'
+  });
+  flowsLink.innerHTML = '<span class="tab-icon"><i class="fas fa-exchange-alt" aria-hidden="true"></i></span><span class="cat-label">גיוסים<br>ופדיונות</span>';
+  actionNav.append(sandboxLink, h2hLink, flowsLink);
   const sandboxCount = readFundStorageArray(FUND_SANDBOX_STORAGE_KEY).length + readFundStorageArray(FUND_SANDBOX_SELECTIONS_KEY).length;
   const sandboxBadge = sandboxLink.querySelector('.sandbox-tab-badge');
   if (sandboxBadge && sandboxCount > 0) {
@@ -3942,6 +3946,7 @@ document.addEventListener('DOMContentLoaded', () => {
       '<div class="mobile-category-sheet-divider"></div>' +
       '<div class="mobile-category-section-title">מתקדם</div>' +
       '<div class="mobile-category-sheet-extras">' +
+        '<a class="mobile-category-option flows-tab" href="index.html?app=flows"><span class="mobile-category-option-icon"><i class="fas fa-exchange-alt" aria-hidden="true"></i></span><span class="mobile-category-option-label">גיוסים ופדיונות</span></a>' +
         '<button type="button" class="mobile-category-option mob-extra-range" disabled style="opacity:.4;cursor:not-allowed;">' +
           '<span class="mobile-category-option-icon">📅</span>' +
           '<span class="mobile-category-option-label">טווח השקעה מותאם</span>' +
