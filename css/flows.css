@@ -110,7 +110,7 @@ body.flows-active::before{content:none!important;display:none!important}
 body.flows-active .mobile-sticky-thead-clone{display:none!important}
 
 /* This single table scrolls horizontally; its headings stay in document flow. */
-#flows-section .track-header{position:static!important;top:auto!important;transform:none!important}
+#flows-section #flows-tracks-container .track-header{position:static!important;top:auto!important;transform:none!important}
 #flows-section #flows-tracks-container .track-table-wrapper{
   overflow-x:auto!important;
   overflow-y:visible!important;
