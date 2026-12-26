@@ -72,8 +72,6 @@
     const head = table.tHead;
     head.replaceChildren();
     const first = head.insertRow();
-    const rank = document.createElement('th');
-    rank.scope = 'col'; rank.textContent = '#'; if (detailed) rank.rowSpan = 2; first.append(rank);
     const name = document.createElement('th');
     name.scope = 'col';
     if (detailed) name.rowSpan = 2;
@@ -104,9 +102,8 @@
       const row = section.insertRow(), label = document.createElement('td');
       const isTotal = section === table.tFoot;
       if (isTotal) row.className = 'average-row';
-      const rank = row.insertCell(); rank.className = 'rank-cell';
-      rank.textContent = isTotal ? '' : String(section.rows.length);
       label.scope = 'row';
+      label.title = entry.label;
       if (isTotal) label.textContent = entry.label;
       else {
         const provider = document.createElement('div'); provider.className = 'provider-cell';
@@ -139,7 +136,7 @@
     const rows = sortedRows();
     if (!rows.length) {
       const cell = table.tBodies[0].insertRow().insertCell();
-      cell.colSpan = 2 + Core.products.length * visible.length;
+      cell.colSpan = 1 + Core.products.length * visible.length;
       cell.textContent = 'לא נמצאו נתונים התואמים לטווח ולסינון שנבחרו.';
     } else {
       rows.forEach(row => appendRow(row, table.tBodies[0]));
