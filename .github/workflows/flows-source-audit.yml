@@ -17,23 +17,22 @@ jobs:
           node <<'NODE'
           (async()=>{
           const base='https://pensyanet.cma.gov.il';
-          const response=await fetch(base+'/Parameters/Index',{signal:AbortSignal.timeout(25000)});
-          const html=await response.text();
-          const m=html.match(/var serverVM = JSON.parse\('([\s\S]*?)'\);/);
-          if(!m)throw Error('No server view model');
-          const raw=m[1].replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[\s\S])/g,(_,e)=>e[0]==='u'||e[0]==='x'?String.fromCharCode(parseInt(e.slice(1),16)):({'n':'\n','r':'\r','t':'\t','b':'\b','f':'\f','v':'\v','0':'\0'}[e]??e));
-          let vm;try{vm=JSON.parse(raw);}catch(e){console.log('RAW_CONTEXT',JSON.stringify(m[1].slice(4000,4300)),JSON.stringify(raw.slice(4000,4300)));throw e;}
-          console.log('PARAMETERS_VM',JSON.stringify(vm,(k,v)=>Array.isArray(v)&&v.length>3?{length:v.length,first:v.slice(0,2)}:v));
-          console.log('FUND_SHAPE',html.slice(Math.max(0,html.indexOf('"FundID":168')-120),html.indexOf('"FundID":168')+600));
-          vm.BasicSearchVM.SelectedFunds=[{FundID:168,PopulationID:1,CategoryID:50,CategoryIDs:[],IsGroup:false,FundName:'מנורה מבטחים פנסיה'}];
-          vm.BasicSearchVM.SelectedCategoryID=50;
-          vm.ReportStartDate='2026-11-01T00:00:00';vm.ReportEndDate='2026-11-01T00:00:00';
-          vm.IsCustomReportDates=true;vm.IsFromXMLDownloadButton=true;vm.LastParametersTab=0;
-          vm.XmlExportVM={SelectedMainReportType:1,SelectedReportType:1};
+
+          function parseVM(html){
+            const m=html.match(/var serverVM\s*=\s*JSON\.parse\('([\s\S]*?)'\);/);
+            if(!m)throw Error('No VM');
+            return JSON.parse(m[1].replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[\s\S])/g,(_,e)=>e[0]==='u'||e[0]==='x'?String.fromCharCode(parseInt(e.slice(1),16)):({n:'\n',r:'\r',t:'\t',b:'\b',f:'\f'}[e]??e)));
+          }
+          const response=await fetch(base+'/Parameters/ExternalReport?populationID=1&entityID=168',{signal:AbortSignal.timeout(30000)});
+          const html=await response.text(),vm=parseVM(html);
           const cookies=(response.headers.getSetCookie?.()||[]).map(c=>c.split(';')[0]).join('; ');
-          const result=await fetch(base+'/Parameters/ExportToXML',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',cookie:cookies},body:new URLSearchParams({vm:JSON.stringify(vm)}),signal:AbortSignal.timeout(60000)});
-          const bytes=await result.arrayBuffer();const utf8=new TextDecoder().decode(bytes);
-          const xml=utf8.includes('\uFFFD')?new TextDecoder('windows-1255').decode(bytes):utf8;
-          console.log('MONTH_XML',result.status,result.url,JSON.stringify(xml.slice(0,16000)));
+          console.log('IFRAMES',JSON.stringify([...html.matchAll(/<iframe[^>]+src=["']([^"']+)/gi)].map(m=>m[1])));
+          vm.SelectedPeriod={Value:2025,Description:'2025'};
+          const report=await fetch(base+'/Parameters/GetExternalReport',{method:'POST',headers:{'content-type':'application/json',cookie:cookies},body:JSON.stringify(vm),signal:AbortSignal.timeout(60000)});
+          const text=await report.text();
+          console.log('YEAR_REPORT',report.status,JSON.stringify(text.slice(0,12000)));
+          const xmlResp=await fetch(base+'/Parameters/ExportToXMLExternal',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',cookie:cookies},body:new URLSearchParams({vm:JSON.stringify(vm)}),signal:AbortSignal.timeout(60000)});
+          const bytes=await xmlResp.arrayBuffer();const utf8=new TextDecoder().decode(bytes);const xml=utf8.includes('\uFFFD')?new TextDecoder('windows-1255').decode(bytes):utf8;
+          console.log('EXTERNAL_XML',xmlResp.status,JSON.stringify(xml.slice(0,6000)));
           })().catch(e=>{console.error(e);process.exitCode=1})
           NODE
