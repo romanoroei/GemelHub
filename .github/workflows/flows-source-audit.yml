@@ -17,6 +17,11 @@ jobs:
           node <<'NODE'
           (async()=>{
           const base='https://pensyanet.cma.gov.il';
+          const fs=require('node:fs');
+          const archived=JSON.parse(fs.readFileSync('data/ckan/pension-1999-2022.json','utf8')).records;
+          const records=archived.filter(r=>String(r.PARENT_COMPANY_ID)==='1531' && Number(r.REPORT_PERIOD)>=202101);
+          console.log('MERGED_METADATA',JSON.stringify(records.map(r=>({id:r.FUND_ID,name:r.FUND_NAME,period:r.REPORT_PERIOD,assets:r.TOTAL_ASSETS,transfers:r.INTERNAL_TRANSFERS,dep:r.DEPOSITS,withdrawals:r.WITHDRAWLS})).slice(0,20)), 'PERIODS',JSON.stringify([...new Set(records.map(r=>r.REPORT_PERIOD))]));
+
 
           function parseVM(html){
             const m=html.match(/var serverVM\s*=\s*JSON\.parse\('([\s\S]*?)'\);/);
