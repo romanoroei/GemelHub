@@ -3,7 +3,7 @@ const {JSDOM}=require(process.env.FLOW_TEST_JSDOM||'jsdom');
 const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const Picker=require('../js/flows-month-picker.js');
 function fixture(){
- const html=read('flows.html').replace(/<script[^>]*>[\s\S]*?<\/script>/g,'').replace(/<link[^>]*>/g,'');
+ const html=read('index.html').replace(/<script[^>]*>[\s\S]*?<\/script>/g,'').replace(/<link[^>]*>/g,'');
  const dom=new JSDOM(html,{url:'https://example.test/flows.html',pretendToBeVisual:true,runScripts:'outside-only'});
  const doc=dom.window.document,style=doc.createElement('style');style.textContent=read('css/flows.css');doc.head.append(style);
  const pickers=['start','end'].map(id=>Picker.create({input:doc.getElementById(id),trigger:doc.getElementById(id+'-trigger'),panel:doc.getElementById(id+'-picker'),display:doc.getElementById(id+'-display')}));
@@ -51,18 +51,18 @@ test('presets and custom month selection update the real report and ending asset
   const data=JSON.parse(read('data/ckan/flows-report.json'));
   // Use a fresh DOM for the complete page initialization.
   f.dom.window.close();
-  const page=new JSDOM(read('flows.html').replace(/<script[^>]*>[\s\S]*?<\/script>/g,'').replace(/<link[^>]*>/g,''),{url:'https://example.test/flows.html',pretendToBeVisual:true,runScripts:'outside-only'});
+  const page=new JSDOM(read('index.html').replace(/<script[^>]*>[\s\S]*?<\/script>/g,'').replace(/<link[^>]*>/g,''),{url:'https://example.test/flows.html',pretendToBeVisual:true,runScripts:'outside-only'});
   try{
    const w=page.window,d=w.document,$=id=>d.getElementById(id);w.fetch=async()=>({ok:true,json:async()=>data});
-   w.eval(read('js/flows-core.js'));w.eval(read('js/flows-month-picker.js'));w.eval(read('js/flows.js'));
-   for(let i=0;i<10&&!$('export').disabled===false;i++)await new Promise(r=>setTimeout(r,0));
+   w.eval(read('js/flows-core.js'));w.eval(read('js/flows-month-picker.js'));w.eval(read('js/flows.js'));await w.FlowReport.open();
+   for(let i=0;i<10&&$('export').disabled;i++)await new Promise(r=>setTimeout(r,0));
    assert.equal($('start').value,'2026-11');assert.equal($('start-display').textContent,'נובמבר 2026');
    d.querySelector('[data-period="year"]').click();assert.equal($('start').value,'2025-12');assert.equal($('start-display').textContent,'דצמבר 2025');
    const choose=(id,year,month)=>{$(id+'-trigger').click();const panel=$(id+'-picker'),select=panel.querySelector('select');select.value=String(year);select.dispatchEvent(new w.Event('change',{bubbles:true}));panel.querySelector('[data-month="'+month+'"]').click();};
    choose('start',2026,1);choose('end',2026,9);$('range-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
    assert.equal($('start').value,'2026-01');assert.equal($('end').value,'2026-09');assert.equal($('notice').textContent,'');
    $('metric').value='assets';$('metric').dispatchEvent(new w.Event('change',{bubbles:true}));
-   const row=[...$('flows-table').tBodies[0].rows].find(r=>r.cells[0].textContent==='הפניקס');
+   const row=[...$('flows-table').tBodies[0].rows].find(r=>r.cells[1].textContent==='הפניקס');
    assert.ok([...row.cells].some(c=>c.textContent==='48,312.68'));
    assert.match($('range-label').textContent,/01\/2026.*09\/2026/);
   }finally{page.window.close();}
@@ -72,5 +72,5 @@ test('preview font is embedded WOFF2 and supports the site weight range',()=>{
  const css=read('css/flows-font.css');
  const fonts=[...css.matchAll(/base64,([A-Za-z0-9+/=]+)/g)];assert.equal(fonts.length,2);
  for(const f of fonts)assert.equal(Buffer.from(f[1],'base64').subarray(0,4).toString(),'wOF2');
- assert.match(css,/font-weight:100 900/);assert.match(read('flows.html'),/css\/style\.css/);assert.doesNotMatch(read('flows.html'),/type="month"/);
+ assert.match(css,/font-weight:100 900/);assert.match(read('index.html'),/css\/style\.css/);assert.doesNotMatch(read('index.html'),/type="month"/);
 });
