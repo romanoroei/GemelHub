@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/flows.css?v=1">
-  <script defer src="js/flows-core.js?v=1"></script>
-  <script defer src="js/flows.js?v=1"></script>
+  <script defer src="js/flows-core.js?v=2"></script>
+  <script defer src="js/flows.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#report">דלג לדוח</a>
@@ -49,7 +49,7 @@
       <button type="button" id="export" class="secondary" disabled>ייצוא לאקסל (CSV)</button>
     </div>
   </section>
-  <p class="explanation" id="metric-description">ניוד נטו הוא יתרת ההעברות לקופות ומהן. העברות בין מסלולים באותו גוף מתקזזות בסיכום הגוף והמוצר.</p>
+  <p class="explanation" id="metric-description">ניוד נטו הוא יתרת ההעברות לקופות ומהן. בפנסיה הנתונים נלקחים ישירות מדיווח הקרן המקיפה בפנסיה נט.</p>
   <p class="source-note">מקור הנתונים כולל ניוד נטו בלבד; אין בו פירוט נפרד של ניוד נכנס ויוצא. הפקדות ומשיכות הן מדדים נפרדים ואינן תחליף לפירוט הניודים.</p>
   <div id="notice" role="status" aria-live="polite"></div>
   <section class="report-card" aria-label="טבלת הגיוסים והפדיונות">
@@ -61,7 +61,7 @@
   </section>
   <details class="methodology"><summary>מקור הנתונים ואופן החישוב</summary>
     <p>הדוח מבוסס על קובצי הדיווח החודשיים של רשות שוק ההון בגמל נט ובפנסיה נט, ומתעדכן במסגרת סנכרון נתוני האתר. מוצג החודש האחרון הזמין במשותף לכל ארבעת המוצרים, ולא החודש הקלנדרי שטרם פורסם.</p>
-    <p>הסכומים מחושבים בסיכום נתוני המסלולים בכל גוף ומוצר בתקופה שנבחרה. ניוד נטו מבוסס על שדה ההעברות נטו (INTERNAL_TRANSFERS). תזרים נטו מבוסס על NET_MONTHLY_DEPOSITS, הכולל הפקדות, משיכות והעברות. אין להסיק ניוד נכנס או יוצא מהסימן של ניוד נטו במסלול.</p>
+    <p>בגמל, בהשתלמות ובגמל להשקעה הסכומים מסוכמים לפי גוף ומוצר מנתוני גמל נט: INTERNAL_TRANSFERS לניוד נטו ו־NET_MONTHLY_DEPOSITS לתזרים נטו. בפנסיה משתמשים בדיווח הקרן המקיפה בפנסיה נט, ללא סיכום מסלולי השקעה: HAAVAROT_BEIN_HAKRANOT לניוד, HAFKADOT_LLO_HAAVAROT להפקדות, MSHICHOT_LLO_HAAVAROT למשיכות ו־TZVIRA_NETO לתזרים. הנתונים החודשיים בפנסיה נבדקים מול היצוא השנתי הרשמי. אין להסיק ניוד נכנס או יוצא מהסימן של ניוד נטו.</p>
     <p>ברירת המחדל כוללת את הגופים המסחריים המוכרים במערכת; ניתן לכלול גם גופים ענפיים ואחרים. שורת הסיכום כוללת רק את הגופים שמוצגים בהתאם לחיפוש ולסינון. השיוך לגוף המנהל הוא לפי הדיווח בתקופה המקורית; שינויים בבעלות אינם משכתבים את ההיסטוריה.</p>
     <p>טווח מותאם אישית זמין בהיסטוריה שנשמרה בדוח, עד עשר שנים. 12 חודשים, 3 שנים ו־5 שנים הם סכומים מצטברים של 12, 36 ו־60 חודשי דיווח, כולל חודש הסיום. "מתחילת השנה" מתייחס לשנת חודש הדיווח האחרון. חוסר נתונים מסומן ואינו מוצג כאפס.</p>
   </details>
