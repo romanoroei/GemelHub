@@ -193,3 +193,47 @@ body.flows-active .mobile-sticky-thead-clone{display:none!important}
   border-inline-start:3px solid var(--flow-divider,#c9b772)!important;
 }
 #flows-section #flows-table.flow-detail tbody .flow-metric{background:var(--flow-band-cell,#fff)!important}
+
+/* Transient trend card: table layout and approved typography remain unchanged. */
+#flows-section #flows-table td[data-metric]{cursor:help}
+#flows-section #flows-table .flow-trend-active{box-shadow:inset 0 0 0 2px #9a8748}
+.flow-trend-popover[hidden]{display:none!important}
+.flow-trend-popover{
+  position:fixed;z-index:12000;width:540px;max-width:calc(100vw - 24px);
+  max-height:calc(100dvh - 24px);overflow:auto;padding:16px;
+  border:1px solid #d6ca99;border-radius:14px;background:#fff;color:#24384a;
+  box-shadow:0 14px 48px rgba(12,33,52,.22);direction:rtl;
+  font-family:var(--font,'Heebo',Arial,sans-serif);font-size:13px;line-height:1.5;
+}
+.flow-trend-head{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.flow-trend-head h3{font:inherit;font-size:16px;font-weight:800;line-height:1.35;margin:0;color:#0c2134}
+.flow-trend-subtitle{margin:3px 0 0;font-weight:600}
+.flow-trend-close{flex:0 0 30px;width:30px;height:30px;padding:0;border:1px solid #e5debf;border-radius:50%;background:#fff;color:#52616c;font:inherit;font-size:22px;line-height:1;cursor:pointer}
+.flow-trend-range{margin:8px 0 12px;color:#73808b;font-size:11px}
+.flow-trend-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.flow-trend-stat{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid #ece6d2;border-radius:10px;background:#fbfaf5;min-width:0}
+.flow-trend-stat>span{font-size:11px;color:#64748b}
+.flow-trend-stat strong{font-size:20px;line-height:1.3;font-weight:800;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.flow-trend-stat small{font-size:11px;color:#64748b}
+.flow-trend-stat .is-negative{color:#c84145}
+.flow-trend-stat .is-positive{color:#24826e}
+.flow-trend-chart{direction:ltr}
+.flow-trend-chart svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--font,'Heebo',Arial,sans-serif)}
+.flow-trend-grid{stroke:#e6e9eb;stroke-width:1}
+.flow-trend-zero{stroke:#8493a1;stroke-width:1.2}
+.flow-trend-axis{fill:#64748b;font-size:9px}
+.flow-trend-year{fill:#8493a1;font-size:8px}
+.flow-trend-bar.balance{fill:#19354d}
+.flow-trend-bar.positive{fill:#24826e}
+.flow-trend-bar.negative{fill:#c84145}
+.flow-trend-chart g:focus-visible{outline:2px solid #b79a3f;outline-offset:2px}
+.flow-trend-chart g:hover .flow-trend-bar,.flow-trend-chart g:focus .flow-trend-bar{opacity:.72}
+.flow-trend-readout{margin:0;text-align:center;min-height:22px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.flow-trend-note{margin:10px 0 0;padding-top:10px;border-top:1px solid #ece6d2;color:#73808b;font-size:11px}
+@media(max-width:700px){
+ .flow-trend-popover{left:12px!important;right:12px!important;bottom:12px!important;top:auto!important;width:auto!important;padding:14px}
+ .flow-trend-head h3{font-size:15px}
+ .flow-trend-stat{padding:9px}
+ .flow-trend-stat strong{font-size:18px}
+}
+@media print{.flow-trend-popover{display:none!important}}
