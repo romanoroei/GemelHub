@@ -54,7 +54,7 @@ test('presets and custom month selection update the real report and ending asset
   const page=new JSDOM(read('index.html').replace(/<script[^>]*>[\s\S]*?<\/script>/g,'').replace(/<link[^>]*>/g,''),{url:'https://example.test/flows.html',pretendToBeVisual:true,runScripts:'outside-only'});
   try{
    const w=page.window,d=w.document,$=id=>d.getElementById(id);w.fetch=async()=>({ok:true,json:async()=>data});
-   w.eval(read('js/flows-core.js'));w.eval(read('js/flows-month-picker.js'));w.eval(read('js/flows.js'));await w.FlowReport.open();
+   w.eval(read('js/flows-core.js'));w.eval(read('js/flows-month-picker.js'));w.eval(read('js/flows-trend.js'));w.eval(read('js/flows.js'));await w.FlowReport.open();
    for(let i=0;i<10&&$('export').disabled;i++)await new Promise(r=>setTimeout(r,0));
    assert.equal($('start').value,'2026-11');assert.equal($('start-display').textContent,'נובמבר 2026');
    d.querySelector('[data-period="year"]').click();assert.equal($('start').value,'2025-12');assert.equal($('start-display').textContent,'דצמבר 2025');
