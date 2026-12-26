@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const Core = require('../js/flows-core.js');
 const record = (overrides = {}) => ({
   FUND_ID: 1, FUND_CLASSIFICATION: 'תגמולים ואישית לפיצויים', REPORT_PERIOD: 202611,
-  DEPOSITS: 20, WITHDRAWLS: 5, INTERNAL_TRANSFERS: -7, NET_MONTHLY_DEPOSITS: 8,
+  TOTAL_ASSETS: 100, DEPOSITS: 20, WITHDRAWLS: 5, INTERNAL_TRANSFERS: -7, NET_MONTHLY_DEPOSITS: 8,
   HAFKADOT_LLO_HAAVAROT:20,MSHICHOT_LLO_HAAVAROT:5,HAAVAROT_BEIN_HAKRANOT:-7,TZVIRA_NETO:8, ...overrides
 });
 const provider = r => ({ id: r.provider || 'א', label: r.provider || 'א', commercial: !r.sector });
@@ -76,4 +76,43 @@ test('Menora November 2026 uses official fund 168 cashflows, never track sums', 
     [-675.87,1612.28,707.30,229.11]);
   assert.throws(() => c.add([record({FUND_ID:2009,FUND_CLASSIFICATION:'קרנות חדשות'})], 'pension'),
     /official fund-level/);
+});
+
+test('assets are an end-of-period stock, while cashflows accumulate across the selected months',()=>{
+  const c=Core.createCollector(provider);
+  c.add([record({REPORT_PERIOD:202601,TOTAL_ASSETS:100}),
+    record({REPORT_PERIOD:202602,TOTAL_ASSETS:150}),
+    record({FUND_ID:2,REPORT_PERIOD:202602,TOTAL_ASSETS:60})],'gemel');
+  const r=Core.report(c.finish(),202601,202602);
+  assert.equal(r.rows[0].products.gemel.assets,210);
+  assert.equal(r.rows[0].products.gemel.values[0],-21);
+  assert.equal(r.totals.products.gemel.assets,210);
+  assert.equal(Core.report(c.finish(),202601,202601).totals.products.gemel.assets,100);
+});
+test('assets never carry forward a stale balance or turn missing into zero',()=>{
+  const c=Core.createCollector(provider);
+  c.add([record({provider:'closed',REPORT_PERIOD:202601,TOTAL_ASSETS:50}),
+    record({provider:'active',REPORT_PERIOD:202602,TOTAL_ASSETS:100}),
+    record({FUND_ID:2,provider:'active',REPORT_PERIOD:202602,TOTAL_ASSETS:null})],'gemel');
+  const r=Core.report(c.finish(),202601,202602);
+  assert.equal(r.rows.find(r=>r.label==='closed').products.gemel.assets,null);
+  assert.equal(r.rows.find(r=>r.label==='active').products.gemel.assetsMissing,1);
+  assert.equal(r.totals.products.gemel.assetsMissing,1);
+  assert.equal(r.totals.products.gemel.assets,100);
+});
+test('end balances respect search, sector filters, and conflicting duplicate detection',()=>{
+  const c=Core.createCollector(provider);
+  c.add([record(),record({FUND_ID:2,provider:'sector',sector:true,TOTAL_ASSETS:500})],'gemel');
+  const d=c.finish();
+  assert.equal(Core.report(d,202611,202611).totals.products.gemel.assets,100);
+  assert.equal(Core.report(d,202611,202611,{includeSector:true}).totals.products.gemel.assets,600);
+  assert.equal(Core.report(d,202611,202611,{includeSector:true,search:'sector'}).totals.products.gemel.assets,500);
+  assert.throws(()=>c.add([record({TOTAL_ASSETS:101})],'gemel'),/Conflicting/);
+});
+test('the Phoenix transfer/net distinction follows the published fields, without substituting deposits for transfers',()=>{
+  const c=Core.createCollector(provider);
+  c.add([record({provider:'הפניקס',INTERNAL_TRANSFERS:3446,DEPOSITS:1081.86,WITHDRAWLS:809.16,NET_MONTHLY_DEPOSITS:3718.7})],'gemel');
+  const values=Core.report(c.finish(),202611,202611).rows[0].products.gemel.values;
+  assert.deepEqual(values,[3446,1081.86,809.16,3718.7]);
+  assert.ok(Math.abs(values[0]+values[1]-values[2]-values[3])<0.00001);
 });
