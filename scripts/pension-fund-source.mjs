@@ -98,10 +98,20 @@ export function parseMonthlyFundReport(html, fundId, year, annualXml, context = 
       .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,''));
     const closure=plain.match(/(\d{2})\/(\d{2})\/(\d{4})\s+תאריך סיום פעילות/);
     const entity=context.entity;
-    if (!closure || Number(closure[3])!==year || !entity ||
+    if (!closure || Number(closure[3])>year || !entity ||
       Number(entity.EntityID)!==Number(fundId) || !plain.includes(entity.EntityName) ||
       !new RegExp('(?:^|\\s)'+String(fundId)+'\\s+מספר קרן(?:\\s|$)').test(plain)) {
       throw new Error('Empty annual XML without verified closed-fund identity');
+    }
+    if(Number(closure[3])<year){
+      const cashflowRows=leafCells.filter(c=>(c.length===9||c.length===10)&&monthNames.includes(c.at(-1)));
+      if(cashflowRows.some(c=>c.slice(0,4).map(amount).some(n=>n!==null&&Math.abs(n)>0.005))){
+        throw new Error('Official cashflows reported after verified fund closure');
+      }
+      return {records:[],validation:{fundId:String(fundId),year,start:year*100+1,end:year*100+12,
+        closurePeriod:Number(closure[3])*100+Number(closure[2]),months:0,status:'inactive-after-closure',
+        reconciliation:'official-closure-date-and-no-monthly-data',
+        annualExport:{available:false,reason:'fund-closed-before-year'},totals:Object.fromEntries(fields.map(k=>[k,0]))}};
     }
     const valueFor=label=>{
       const cells=leafCells.find(c=>c.at(-1)===label);
@@ -216,6 +226,7 @@ export async function syncPensionFundFlows(repoRoot) {
   }
   const validations=new Map((old?.validations || []).map(v=>[v.fundId+':'+v.year,v]));
   const pending=[...expected.entries()].filter(([key,g])=>{
+    if(g.year!==Math.floor(latest/100)&&validations.get(key)?.status==='inactive-after-closure')return false;
     const records=cached.get(key)||[],periods=new Set(records.map(r=>Number(r.REPORT_PERIOD)));
     return g.year===Math.floor(latest/100)||!validations.has(key)||[...g.periods].some(p=>!periods.has(p));
   });
@@ -267,7 +278,7 @@ export async function syncPensionFundFlows(repoRoot) {
     const xml=decodeXml(await xmlResponse.arrayBuffer());
     const result=parseMonthlyFundReport(html,g.id,g.year,xml,{entity:session.vm.SelectedEntity});
     const periods=new Set(result.records.map(r=>r.REPORT_PERIOD));
-    for(const p of g.periods)if(!periods.has(p))throw new Error('Missing expected official parent-fund month '+g.id+':'+p);
+    if(result.validation.status!=='inactive-after-closure')for(const p of g.periods)if(!periods.has(p))throw new Error('Missing expected official parent-fund month '+g.id+':'+p);
     cached.set(key,result.records);
     validations.set(key,result.validation);
     if(result.validation.annualExport.matches===false)console.warn('Pension annual XML audit difference: '+g.id+' / '+g.year+' '+JSON.stringify(result.validation.annualExport));
