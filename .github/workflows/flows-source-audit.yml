@@ -22,8 +22,8 @@ jobs:
           console.log('PAGE',response.status,html.length);
           const scripts=[...html.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(x=>x[1]);
           console.log('SCRIPTS',JSON.stringify(scripts));
-          console.log('PAGE_EXPORT_CONTEXT',html.split('\n').filter(l=>/xml|excel|Export|download|form |ReportType|period|Period/i.test(l)).join('\n').slice(0,24000));
-          for(const script of ['/Scripts/App/externalReport.js','/Scripts/App/parameters.js','/Scripts/App/ViewModels/XmlExportVM.js']){
+          console.log('SERVER_CONTEXT',JSON.stringify(html.split('\n').filter(l=>/serverVM|ServerVM|appRoot|setDataSource|setServer|vm =|viewModel/i.test(l)&&!l.includes('<img'))));
+          for(const script of ['/Scripts/App/core.js','/Scripts/App/ViewModels/ParametersVM.js']){
             const text=await (await fetch(base+script,{signal:AbortSignal.timeout(20000)})).text();
             console.log('FULL_SCRIPT',script,JSON.stringify(text));
           }
