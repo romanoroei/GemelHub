@@ -42,14 +42,19 @@ test('fund calendar-year selection preserves the official external identity',()=
   assert.throws(()=>fundYearRequest(server,170,2026),/selection mismatch/);
   assert.throws(()=>fundYearRequest(server,168,2025),/unavailable/);
 });
-test('monthly fund report must reconcile against independent annual XML',()=>{
-  const table='<table><tr>'+['229.11','-675.87','707.30','1,612.28','0','0','0','0','נובמבר'].map(v=>'<td><div>'+v+'</div></td>').join('')+'</tr></table>';
+test('monthly fund report reconciles to displayed total and audits annual export separately',()=>{
+  const cells=['229.11','-675.87','707.30','1,612.28','0','0','0','0'];
+  const tr=last=>'<tr>'+[...cells,last].map(v=>'<td><div>'+v+'</div></td>').join('')+'</tr>';
+  const table='<table>'+tr('נובמבר')+tr('סה&quot;כ')+'</table>';
   const parsed=parseMonthlyFundReport(table,168,2026,row());
   assert.equal(parsed.records.length,1);
   assert.equal(parsed.records[0].REPORT_PERIOD,202611);
   assert.equal(parsed.records[0].HAAVAROT_BEIN_HAKRANOT,-675.87);
-  assert.throws(()=>parseMonthlyFundReport(table,168,2026,row({HAAVAROT_BEIN_HAKRANOT:183.51})),/does not reconcile/);
-  assert.throws(()=>parseMonthlyFundReport('<html>Loading</html>',168,2026,row()),/not rendered/);
+  const audited=parseMonthlyFundReport(table,168,2026,row({HAAVAROT_BEIN_HAKRANOT:183.51}));
+  assert.equal(audited.validation.annualExport.matches,false);
+  assert.equal(audited.records[0].HAAVAROT_BEIN_HAKRANOT,-675.87);
+  assert.throws(()=>parseMonthlyFundReport(table.replace('סה&quot;כ','not a total'),168,2026,row()),/unique official monthly/);
+  assert.throws(()=>parseMonthlyFundReport('<html>Loading</html>',168,2026,row()),/unique official monthly/);
 });
 
 test('closed historical fund uses verified closure identity and displayed report total when annual XML is empty',()=>{
@@ -60,9 +65,23 @@ test('closed historical fund uses verified closure identity and displayed report
     tr([...numeric,'נובמבר'])+tr([...numeric,'סה&quot;כ'])+'</table>';
   const entity={EntityID:168,EntityName:'מנורה'};
   const parsed=parseMonthlyFundReport(html,168,2026,'<ROWSET></ROWSET>',{entity});
-  assert.equal(parsed.validation.reconciliation,'closed-fund-monthly-report-total');
+  assert.equal(parsed.validation.reconciliation,'official-monthly-report-total');
   assert.equal(parsed.records[0].MSHICHOT_LLO_HAAVAROT,707.30);
   assert.throws(()=>parseMonthlyFundReport(html,168,2026,'<ROWSET></ROWSET>'),/verified closed-fund/);
   assert.throws(()=>parseMonthlyFundReport(html.replace('168 מספר קרן','170 מספר קרן'),168,2026,'<ROWSET/>',{entity}),/verified closed-fund/);
   assert.throws(()=>parseMonthlyFundReport(html.replace('20/11/2026','20/11/2025'),168,2026,'<ROWSET/>',{entity}),/verified closed-fund/);
+});
+
+test('official 2022 Menora annual XML omission never removes September from monthly totals',()=>{
+  const rows=[["566.23","- 85.13","366.72","1,018.08","0","0","0","0","ינואר"],["762.17","- 29.97","344.77","1,136.91","0","0","0","0","פברואר"],["651.58","- 132.98","388.73","1,173.29","0","0","0","0","מרץ"],["817.97","- 4.36","334.93","1,157.26","0","0","0","0","אפריל"],["794.05","- 49.11","355.57","1,198.73","0","0","0","0","מאי"],["1,003.72","172.43","365.88","1,197.17","0","0","0","0","יוני"],["1,006.65","- 5.04","347.11","1,358.80","0","0","0","0","יולי"],["923.62","79.96","387.66","1,231.32","0","0","0","0","אוגוסט"],["991.86","82.33","344.62","1,254.15","0","0","0","0","ספטמבר"],["903.89","13.77","324.00","1,214.12","0","0","0","0","אוקטובר"],["854.77","29.57","388.65","1,213.85","0","0","0","0","נובמבר"],["1,149.59","106.42","379.61","1,422.78","0","0","0","0","דצמבר"]];
+  rows.push(['10426.10','177.89','4328.25','14576.46','0','0','0','0','סה&quot;כ']);
+  const table='<table>'+rows.map(c=>'<tr>'+c.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table>';
+  const xml=row({MI_TKUFAT_DIVUACH:202201,AD_TKUFAT_DIVUACH:202212,
+    HAFKADOT_LLO_HAAVAROT:13322.31,MSHICHOT_LLO_HAAVAROT:3983.63,HAAVAROT_BEIN_HAKRANOT:95.56,TZVIRA_NETO:9434.24});
+  const result=parseMonthlyFundReport(table,168,2022,xml);
+  assert.equal(result.records.length,12);
+  assert.deepEqual(result.validation.annualExport.omittedMonthCandidates,[202209]);
+  assert.equal(result.records.find(r=>r.REPORT_PERIOD===202209).HAAVAROT_BEIN_HAKRANOT,82.33);
+  assert.equal(result.validation.totals.HAAVAROT_BEIN_HAKRANOT,177.89);
+  assert.throws(()=>parseMonthlyFundReport(table.replace('10426.10','10000.00'),168,2022,xml),/do not reconcile/);
 });
