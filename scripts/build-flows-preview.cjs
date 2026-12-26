@@ -36,7 +36,7 @@ html=html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/g,(tag,attrs,body)=>{
   if(!src.startsWith('js/')||src.startsWith('js/analytics.js'))return '';
   const file=src.split('?')[0];let code=read(file);
   if(file==='js/app.js')code=code.replace("const urlApp = urlParams.get('app');","const urlApp = window.__GEMELHUB_PREVIEW_APP__ || urlParams.get('app');");
-  if(file==='js/flows.js')code=code.replace("const params = new URLSearchParams(location.search);","const params = new URLSearchParams(location.search); if(!params.has('start')){params.set('start','202601');params.set('end','202609');params.set('metric','assets');}").replace(
+  if(file==='js/flows.js')code=code.replace(
    "const response = await fetch('data/ckan/flows-report.json', { cache: 'no-cache' });",
    "const response = {ok:true,json:async()=>JSON.parse(document.getElementById('preview-data').textContent)};");
   code=code.replaceAll('history.replaceState(','window.gemelhubPreviewReplaceState(');
