@@ -21,7 +21,7 @@ jobs:
           const ctx={};vm.runInNewContext(fs.readFileSync('js/config.js','utf8')+';globalThis.providerName=getProviderDisplayName',ctx);
           for(const family of ['pension','gemel']){
             const data=JSON.parse(fs.readFileSync('data/ckan/'+family+'-current.json','utf8'));
-            const rows=data.records.filter(r=>+r.REPORT_PERIOD>=202601&&+r.REPORT_PERIOD<=202609);
+            const rows=data.records.filter(r=>+r.REPORT_PERIOD===202611);
             const groups=new Map(),byFund=new Map();
             for(const r of rows){
               const provider=ctx.providerName(r.CONTROLLING_CORPORATION,r.MANAGING_CORPORATION);
@@ -37,5 +37,6 @@ jobs:
             console.log('FAMILY '+family+' fetched='+data.fetched_at+' latest='+data.report_period);
             console.log('GROUPS '+JSON.stringify([...groups.values()]));
             console.log('FUNDS '+JSON.stringify([...byFund.values()]));
+            if(family==='pension')console.log('RAW_MENORA '+JSON.stringify(rows.filter(r=>String(r.MANAGING_CORPORATION).includes('מנורה'))));
           }
           NODE
