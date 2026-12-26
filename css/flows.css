@@ -165,3 +165,31 @@ body.flows-active .mobile-sticky-thead-clone{display:none!important}
 #flows-section #flows-table.flow-detail thead tr:nth-child(2)>th{
   position:static!important;top:auto!important;right:auto!important;min-width:100px!important;width:auto!important;
 }
+
+/* Metric columns are centered independently of the site's provider-column rules. */
+#flows-section #flows-table .flow-provider-column{width:180px}
+#flows-section #flows-table :is(.flow-metric,th[data-product]){text-align:center!important}
+#flows-section #flows-table .flow-metric :is(.yield-value-wrap,.yield-number-shell){
+  display:inline-flex!important;
+  width:100%!important;
+  justify-content:center!important;
+  text-align:center!important;
+  margin-inline:0!important;
+}
+/* Continuous product bands and dividers in the expanded report. */
+#flows-section #flows-table [data-product="gemel"]{--flow-band:#eaf2f9;--flow-band-cell:#f8fbfd;--flow-divider:#7a9bb5}
+#flows-section #flows-table [data-product="study"]{--flow-band:#edf5e9;--flow-band-cell:#fafcf8;--flow-divider:#8aaa73}
+#flows-section #flows-table [data-product="investment"]{--flow-band:#fff4d8;--flow-band-cell:#fffdf7;--flow-divider:#c2a45b}
+#flows-section #flows-table [data-product="pension"]{--flow-band:#f0eaf7;--flow-band-cell:#fcfafe;--flow-divider:#a18ab8}
+#flows-section #flows-table.flow-detail thead th[data-product]{
+  background:var(--flow-band,#f4f1e4)!important;
+  border-bottom:1px solid var(--flow-divider,#c9b772)!important;
+}
+#flows-section #flows-table.flow-detail .flow-product-group{
+  border-bottom:2px solid var(--flow-divider,#c9b772)!important;
+  padding-block:10px!important;
+}
+#flows-section #flows-table.flow-detail .flow-group-start{
+  border-inline-start:3px solid var(--flow-divider,#c9b772)!important;
+}
+#flows-section #flows-table.flow-detail tbody .flow-metric{background:var(--flow-band-cell,#fff)!important}
