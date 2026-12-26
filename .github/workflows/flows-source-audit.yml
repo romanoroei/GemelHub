@@ -1,4 +1,4 @@
-name: Validate asset report interface
+name: Reconcile official pension asset balances
 "on":
   push:
     branches: [codex/flows-source-audit]
@@ -13,47 +13,27 @@ jobs:
         with: {ref: 'codex/flows-report'}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - name: Install isolated DOM test dependency
-        run: npm install --prefix "$RUNNER_TEMP/gemelhub-dom-check" --no-save --ignore-scripts jsdom@26
-      - name: Verify assets, detailed table, sorting, date range and CSV
-        env:
-          DOM_MODULE_DIR: ${{ runner.temp }}/gemelhub-dom-check/node_modules
+      - name: Aggregate reported track balances by parent fund and month
         run: |
           node <<'NODE'
-          (async()=>{
           const fs=require('node:fs'),assert=require('node:assert/strict');
-          const {JSDOM}=require(process.env.DOM_MODULE_DIR+'/jsdom');
-          const Core=require('./js/flows-core.js');
-          const collector=Core.createCollector(r=>({id:r.provider,label:r.provider,commercial:true}));
-          for(const [i,p] of Core.products.entries())for(const period of [202608,202609]){
-            collector.add([{FUND_ID:i+1,FUND_CLASSIFICATION:p.classification,REPORT_PERIOD:period,provider:'הפניקס',
-              REPORTING_LEVEL:p.family==='pension'?'fund':undefined,INTERNAL_TRANSFERS:3,DEPOSITS:20,WITHDRAWLS:5,NET_MONTHLY_DEPOSITS:18,
-              HAAVAROT_BEIN_HAKRANOT:3,HAFKADOT_LLO_HAAVAROT:20,MSHICHOT_LLO_HAAVAROT:5,TZVIRA_NETO:18,
-              TOTAL_ASSETS:(period===202609?2000:1000)+i}],p.family);
+          const flows=JSON.parse(fs.readFileSync('data/ckan/pension-fund-flows.json','utf8'));
+          const seen=new Map(),groups=new Map();
+          for(const name of ['pension-1999-2022','pension-2023','pension-current']){
+            const data=JSON.parse(fs.readFileSync('data/ckan/'+name+'.json','utf8'));
+            for(const r of data.records){
+              if(r.FUND_CLASSIFICATION!=='קרנות חדשות'||r.REPORT_PERIOD<201612||r.REPORT_PERIOD>202611)continue;
+              const track=r.FUND_ID+':'+r.REPORT_PERIOD;
+              const assets=r.TOTAL_ASSETS===null||r.TOTAL_ASSETS===''?null:Number(r.TOTAL_ASSETS);
+              if(seen.has(track)){assert.deepEqual(seen.get(track),[r.PARENT_COMPANY_ID,assets]);continue;}
+              seen.set(track,[r.PARENT_COMPANY_ID,assets]);
+              const key=r.PARENT_COMPANY_ID+':'+r.REPORT_PERIOD;
+              if(!groups.has(key))groups.set(key,{id:r.PARENT_COMPANY_ID,period:r.REPORT_PERIOD,name:r.PARENT_COMPANY_NAME,total:0,missing:0,tracks:0});
+              const g=groups.get(key);g.tracks++;if(assets===null||!Number.isFinite(assets))g.missing++;else g.total+=assets;
+            }
           }
-          collector.add([{FUND_ID:100,FUND_CLASSIFICATION:Core.products[0].classification,REPORT_PERIOD:202609,provider:'נכסים גבוהים',
-            INTERNAL_TRANSFERS:-999,DEPOSITS:0,WITHDRAWLS:0,NET_MONTHLY_DEPOSITS:-999,TOTAL_ASSETS:30000}],'gemel');
-          const data=collector.finish();data.pensionReportingLevel='fund';data.latestPeriod=202609;
-          const html=fs.readFileSync('flows.html','utf8').replace(/<script[^]*?<\/script>/g,'');
-          const dom=new JSDOM(html,{url:'https://example.invalid/flows.html?start=202608&end=202609&metric=assets',runScripts:'outside-only'});
-          const win=dom.window;const errors=[];win.console.error=(...a)=>errors.push(a.join(' '));win.fetch=async()=>({ok:true,json:async()=>data});
-          let exported;win.URL.createObjectURL=blob=>{exported=blob;return 'blob:unit-test';};win.URL.revokeObjectURL=()=>{};win.HTMLAnchorElement.prototype.click=function(){};
-          win.eval(fs.readFileSync('js/flows-core.js','utf8'));win.eval(fs.readFileSync('js/flows.js','utf8'));
-          await new Promise(setImmediate);await new Promise(setImmediate);
-          const doc=win.document;const phoenix=()=>[...doc.querySelectorAll('#flows-table tbody tr')].find(r=>r.cells[0].textContent==='הפניקס');
-          assert.equal(doc.querySelector('#metric').value,'assets');
-          assert.equal(doc.querySelector('#flows-table tbody tr').cells[0].textContent,'נכסים גבוהים');
-          assert.deepEqual([...phoenix().cells].slice(1).map(c=>c.textContent),['2,000.00','2,001.00','2,002.00','2,003.00']);
-          doc.querySelector('#start').value='2026-09';doc.querySelector('#range-form').dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));
-          assert.equal(phoenix().cells[1].textContent,'2,000.00');
-          doc.querySelector('#metric').value='detail';doc.querySelector('#metric').dispatchEvent(new win.Event('change',{bubbles:true}));
-          assert.equal(phoenix().cells.length,21);assert.equal(phoenix().cells[5].textContent,'2,000.00');assert.equal(phoenix().cells[20].textContent,'2,003.00');
-          doc.querySelector('#metric').value='assets';doc.querySelector('#metric').dispatchEvent(new win.Event('change',{bubbles:true}));
-          doc.querySelector('#export').click();assert.ok(exported);
-          const csv=await new Promise((resolve,reject)=>{const reader=new win.FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsText(exported);});
-          assert.ok(csv.includes('נכסים לסוף התקופה'));assert.ok(csv.includes('2000.00'));
-          doc.querySelector('#search').value='הפניקס';doc.querySelector('#search').dispatchEvent(new win.Event('input',{bubbles:true}));
-          assert.equal(doc.querySelectorAll('#flows-table tbody tr').length,1);assert.equal(doc.querySelector('#flows-table tfoot tr').cells[1].textContent,'2,000.00');
-          assert.deepEqual(errors,[]);dom.window.close();console.log('DOM_ASSETS_CHECKS_PASS');
-          })().catch(e=>{console.error(e);process.exitCode=1});
+          console.log('MENORA_ASSETS',JSON.stringify([...groups.values()].filter(g=>g.id===168&&g.period>=202512).map(g=>({...g,total:Number(g.total.toFixed(2))}))));
+          const end=[...groups.values()].filter(g=>g.period===202611);
+          console.log('LATEST_ASSETS',JSON.stringify({funds:end.map(g=>({...g,total:Number(g.total.toFixed(2))})),total:end.reduce((s,g)=>s+g.total,0)}));
+          console.log('MISSING_FUND_MONTHS',JSON.stringify(flows.records.filter(r=>!groups.has(r.FUND_ID+':'+r.REPORT_PERIOD)).map(r=>({id:r.FUND_ID,period:r.REPORT_PERIOD}))));
           NODE
