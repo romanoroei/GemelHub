@@ -41,7 +41,7 @@ export async function buildFlowReportFile(repoRoot = root) {
       for (const name of names) add(JSON.parse(await fs.readFile(path.join(archiveDir, name), 'utf8')), family);
     } else {
       const official = JSON.parse(await fs.readFile(path.join(dir, 'pension-fund-flows.json'), 'utf8'));
-      if (official.schema !== 1 || official.reportingLevel !== 'fund' || official.unit !== 'NIS_MILLIONS') {
+      if (official.schema !== 2 || official.reportingLevel !== 'fund' || official.unit !== 'NIS_MILLIONS') {
         throw new Error('Invalid official pension fund cashflow cache');
       }
       add(official.records, family);
@@ -53,6 +53,8 @@ export async function buildFlowReportFile(repoRoot = root) {
   const data = collector.finish();
   data.source = 'רשות שוק ההון — גמל נט ופנסיה נט';
   data.pensionReportingLevel = 'fund';
+  data.assetValuation = 'End of selected reporting month; never sum monthly asset balances';
+  data.sourceFetchedAt = {gemel:currents.gemel.fetched_at,pension:currents.pension.fetched_at};
   data.pensionCashflowSource = 'Official PensionNet parent-fund monthly report; displayed totals verified; annual XML audited';
   data.minimumPeriod = minimumPeriod;
   data.latestPeriod = Core.latestCommonPeriod(data);
