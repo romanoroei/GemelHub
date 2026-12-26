@@ -136,7 +136,7 @@ export function parseMonthlyFundReport(html, fundId, year, annualXml, context = 
   } else annual = parseFundYearXml(annualXml, fundId, year);
   const source = annual.source;
   const reportTotals=leafCells.filter(c=>(c.length===9||c.length===10)&&c.at(-1)==='סה"כ'&&c.slice(0,4).every(v=>amount(v)!==null));
-  if(reportTotals.length!==1)throw new Error('Missing unique official monthly cashflow report total');
+  if(reportTotals.length!==1)throw new Error('Missing unique official monthly cashflow report total: '+fundId+' / '+year+' (count='+reportTotals.length+')');
   const [totalNet,totalTransfers,totalWithdrawals,totalDeposits]=reportTotals[0].slice(0,4).map(amount);
   const referenceTotals={HAAVAROT_BEIN_HAKRANOT:totalTransfers,HAFKADOT_LLO_HAAVAROT:totalDeposits,
     MSHICHOT_LLO_HAAVAROT:totalWithdrawals,TZVIRA_NETO:totalNet};
@@ -252,7 +252,7 @@ export async function syncPensionFundFlows(repoRoot) {
     throw last;
   }
   const sessions=new Map();
-  for(const [key,g] of pending){
+  async function fetchGroup(g){
     if(!sessions.has(g.id)){
       const response=await request(SOURCE_URL+'/Parameters/ExternalReport?populationID=1&entityID='+encodeURIComponent(g.id));
       const vm=readServerVm(await response.text());
@@ -286,6 +286,21 @@ export async function syncPensionFundFlows(repoRoot) {
     const result=parseMonthlyFundReport(html,g.id,g.year,xml,{entity:session.vm.SelectedEntity});
     const periods=new Set(result.records.map(r=>r.REPORT_PERIOD));
     if(result.validation.status!=='inactive-after-closure')for(const p of g.periods)if(!periods.has(p))throw new Error('Missing expected official parent-fund month '+g.id+':'+p);
+    return result;
+  }
+  for(const [key,g] of pending){
+    let result;
+    for(let attempt=1;attempt<=3;attempt++){
+      try{
+        result=await fetchGroup(g);
+        break;
+      }catch(error){
+        sessions.delete(g.id);
+        if(attempt===3)throw new Error('Official pension fund '+g.id+' / '+g.year+' failed after 3 complete report attempts: '+error.message,{cause:error});
+        console.warn('Retrying complete official pension report '+g.id+' / '+g.year+' after: '+error.message);
+        await new Promise(resolve=>setTimeout(resolve,attempt*1000));
+      }
+    }
     cached.set(key,result.records);
     validations.set(key,result.validation);
     if(result.validation.annualExport.matches===false)console.warn('Pension annual XML audit difference: '+g.id+' / '+g.year+' '+JSON.stringify(result.validation.annualExport));
