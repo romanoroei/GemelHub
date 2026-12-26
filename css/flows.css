@@ -190,7 +190,8 @@ body.flows-active .mobile-sticky-thead-clone{display:none!important}
   padding-block:10px!important;
 }
 #flows-section #flows-table.flow-detail .flow-group-start{
-  border-inline-start:3px solid var(--flow-divider,#c9b772)!important;
+  border-left:0!important;
+  border-right:3px solid var(--flow-divider,#c9b772)!important;
 }
 #flows-section #flows-table.flow-detail tbody .flow-metric{background:var(--flow-band-cell,#fff)!important}
 
@@ -260,5 +261,17 @@ body.flows-active .mobile-sticky-thead-clone{display:none!important}
 #flows-section #flows-table .flow-row-total {
   text-align:center!important;
   background:#f7f1df!important;
-  border-inline-start:2px solid #b9a35c!important;
+  border-left:0!important;
+  border-right:2px solid #b9a35c!important;
+}
+
+/* Keep long metric names inside their own header cell. */
+#flows-section #flows-table.flow-detail thead tr:nth-child(2)>th,
+#flows-section #flows-table.flow-detail thead tr:nth-child(2)>th button {
+  white-space:normal!important;
+  overflow-wrap:normal;
+  line-height:1.35;
+}
+#flows-section #flows-table.flow-detail thead tr:nth-child(2)>th button {
+  min-height:38px;
 }
