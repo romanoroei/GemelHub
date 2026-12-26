@@ -24951,3 +24951,28 @@ table.track-table,table.track-table th,table.track-table td,table.track-table bu
 tr.average-row td,.site-footer{
   font-family:var(--font,'Heebo',Arial,sans-serif)!important;
 }
+
+/* Keep all product/action tabs in their own space when the full rail is wider. */
+@media(min-width:1025px){
+  .category-tabs-bar .category-tabs-inner{
+    justify-content:flex-start;
+    overflow-x:auto;
+    overflow-y:hidden;
+    scrollbar-width:thin;
+  }
+  .category-tabs-inner>.category-brand{flex:0 0 118px}
+  .category-tabs-inner>.category-primary-nav,
+  .category-tabs-inner>.category-action-nav{
+    flex:0 0 auto;
+    width:max-content;
+    min-width:max-content;
+  }
+  .category-tabs-inner .category-brand+.category-primary-nav{margin-inline-start:0}
+}
+
+@media(min-width:1025px) and (max-width:1200px){
+  .category-tabs-inner>.category-brand{flex-basis:110px;width:110px}
+  .category-tabs-inner>.category-brand img{width:110px;max-width:100%}
+  .category-tabs-inner .cat-tab{width:68px;min-width:68px}
+  .category-tabs-inner .category-action-nav .cat-tab{width:80px;min-width:80px}
+}
