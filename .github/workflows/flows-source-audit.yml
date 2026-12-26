@@ -1,4 +1,4 @@
-name: Audit flows source records
+name: Inspect official pension exports
 "on":
   push:
     branches: [codex/flows-source-audit]
@@ -11,32 +11,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - name: Inspect source reporting dimensions
-        shell: bash
+        with: {node-version: '22'}
+      - name: Read public export implementation
         run: |
           node <<'NODE'
-          const fs=require('node:fs'),vm=require('node:vm');
-          const ctx={};vm.runInNewContext(fs.readFileSync('js/config.js','utf8')+';globalThis.providerName=getProviderDisplayName',ctx);
-          for(const family of ['pension','gemel']){
-            const data=JSON.parse(fs.readFileSync('data/ckan/'+family+'-current.json','utf8'));
-            const rows=data.records.filter(r=>+r.REPORT_PERIOD===202611);
-            const groups=new Map(),byFund=new Map();
-            for(const r of rows){
-              const provider=ctx.providerName(r.CONTROLLING_CORPORATION,r.MANAGING_CORPORATION);
-              const key=JSON.stringify([provider,r.FUND_CLASSIFICATION,r.PARENT_COMPANY_ID||'',r.PARENT_COMPANY_NAME||'']);
-              if(!groups.has(key))groups.set(key,{provider,cls:r.FUND_CLASSIFICATION,parent:r.PARENT_COMPANY_ID,parentName:r.PARENT_COMPANY_NAME,transfers:0,net:0,count:0});
-              const g=groups.get(key);g.transfers+=Number(r.INTERNAL_TRANSFERS||0);g.net+=Number(r.NET_MONTHLY_DEPOSITS||0);g.count++;
-              if((family==='pension'&&['מנורה','הראל','כלל'].includes(provider))||(family==='gemel'&&['מור','איילון'].includes(provider))){
-                const fkey=family+':'+r.FUND_ID;
-                if(!byFund.has(fkey))byFund.set(fkey,{provider,id:r.FUND_ID,name:r.FUND_NAME,cls:r.FUND_CLASSIFICATION,parent:r.PARENT_COMPANY_ID,transfers:0,net:0,count:0,periods:[]});
-                const f=byFund.get(fkey);f.transfers+=Number(r.INTERNAL_TRANSFERS||0);f.net+=Number(r.NET_MONTHLY_DEPOSITS||0);f.count++;f.periods.push(r.REPORT_PERIOD);
-              }
-            }
-            console.log('FAMILY '+family+' fetched='+data.fetched_at+' latest='+data.report_period);
-            console.log('GROUPS '+JSON.stringify([...groups.values()]));
-            console.log('FUNDS '+JSON.stringify([...byFund.values()]));
-            if(family==='pension')console.log('RAW_MENORA '+JSON.stringify(rows.filter(r=>String(r.MANAGING_CORPORATION).includes('מנורה'))));
+          (async()=>{
+          const base='https://pensyanet.cma.gov.il';
+          const response=await fetch(base+'/Parameters/ExternalReport?populationID=1&entityID=168',{signal:AbortSignal.timeout(25000)});
+          const html=await response.text();
+          console.log('PAGE',response.status,html.length);
+          const scripts=[...html.matchAll(/<script[^>]+src=["']([^"']+)/gi)].map(x=>x[1]);
+          console.log('SCRIPTS',JSON.stringify(scripts));
+          console.log('PAGE_EXPORT_CONTEXT',html.split('\n').filter(l=>/xml|excel|Export|download|form |ReportType|period|Period/i.test(l)).join('\n').slice(0,24000));
+          for(const script of scripts.filter(s=>!/jquery|kendo|bootstrap|modernizr|jvectormap/i.test(s))){
+            try{const url=new URL(script,base);const text=await (await fetch(url,{signal:AbortSignal.timeout(15000)})).text();
+            const hits=[...text.matchAll(/(?:xml|excel|download|ReportRedirect|Export|ExternalReport|XmlMainReportType|GetReport)/gi)].slice(0,30).map(m=>text.slice(Math.max(0,m.index-180),m.index+350));
+            if(hits.length)console.log('SCRIPT',script,JSON.stringify(hits));
+            }catch(e){console.log('SCRIPT_ERROR',script,e.message)}
           }
+          })().catch(e=>{console.error(e);process.exitCode=1})
           NODE
