@@ -69,11 +69,18 @@
   function renderTable() {
     const visible = metrics(), detailed = visible.length > 1;
     table.classList.toggle('flow-detail',detailed);
+    table.querySelector('colgroup')?.remove();
+    const columns=document.createElement('colgroup');
+    const providerColumn=document.createElement('col');providerColumn.className='flow-provider-column';columns.append(providerColumn);
+    for(const product of Core.products)for(const metric of visible){
+      const col=document.createElement('col');col.dataset.product=product.id;columns.append(col);
+    }
+    table.insertBefore(columns,table.tHead);
     const head = table.tHead;
     head.replaceChildren();
     const first = head.insertRow();
     const name = document.createElement('th');
-    name.scope = 'col';
+    name.scope = 'col'; name.id='flow-provider-heading';
     if (detailed) name.rowSpan = 2;
     sortable(name, 'גוף מנהל', 'name', 0);
     first.append(name);
@@ -81,13 +88,17 @@
     for (const product of Core.products) {
       const th = document.createElement('th');
       th.scope = detailed ? 'colgroup' : 'col';
+      th.dataset.product=product.id;th.classList.add('flow-group-start');
+      th.id=detailed?'flow-group-'+product.id:'flow-head-'+product.id+'-'+visible[0].id;
       if (detailed) {
         th.colSpan = visible.length;
+        th.classList.add('flow-product-group');
         th.textContent = product.label;
         first.append(th);
         for (const metric of visible) {
           const sub = document.createElement('th');
-          sub.scope = 'col';
+          sub.scope = 'col';sub.dataset.product=product.id;sub.id='flow-head-'+product.id+'-'+metric.id;
+          if(metric.index===visible[0].index)sub.classList.add('flow-group-start');
           sortable(sub, metric.label, product.id, metric.index);
           second.append(sub);
         }
@@ -115,7 +126,9 @@
       row.append(label);
       for (const product of Core.products) for (const metric of visible) {
         const cell = row.insertCell(), value = valueFor(entry, product.id, metric.index);
-        cell.className = 'yield-cell';
+        cell.className = 'yield-cell flow-metric';cell.dataset.product=product.id;
+        if(metric.index===visible[0].index)cell.classList.add('flow-group-start');
+        cell.setAttribute('headers','flow-provider-heading '+(detailed?'flow-group-'+product.id+' ':'')+'flow-head-'+product.id+'-'+metric.id);
         if (value === null) {
           cell.textContent = '—'; cell.classList.add('missing');
           cell.title = state.report.missingMonths[product.id].length ? 'חסרים חודשי דיווח למוצר בתקופה זו' :
