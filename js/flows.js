@@ -1,4 +1,4 @@
-/* global FlowReportCore, FlowMonthPicker */
+/* global FlowReportCore, FlowMonthPicker, FlowTrend */
 (function () {
   'use strict';
   const Core = FlowReportCore;
@@ -8,6 +8,7 @@
   const monthPickers = ['start','end'].map(id => FlowMonthPicker.create({input:$(id),trigger:$(id+'-trigger'),panel:$(id+'-picker'),display:$(id+'-display')}));
   const format = new Intl.NumberFormat('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const state = { data: null, start: null, end: null, metric: 'transfers', sort: { product: null, index: 0, direction: -1 }, report: null };
+  const trendPopup=FlowTrend.createPopup({table,getContext:()=>state.data&&state.report?{end:state.end,providerIds:state.report.rows.map(row=>row.id)}:null});
   const descriptions = {
     transfers: 'ניוד נטו הוא יתרת ההעברות בין גופים בתקופה שנבחרה. בפנסיה הנתון נלקח ישירות מהדיווח הרשמי ברמת הקרן.',
     deposits: 'הפקדות הן כספים שהופקדו לקופות; הן אינן ניודים נכנסים.',
@@ -67,6 +68,7 @@
     th.append(button);
   }
   function renderTable() {
+    trendPopup.close();
     const visible = metrics(), detailed = visible.length > 1;
     table.classList.toggle('flow-detail',detailed);
     table.querySelector('colgroup')?.remove();
@@ -127,6 +129,9 @@
       for (const product of Core.products) for (const metric of visible) {
         const cell = row.insertCell(), value = valueFor(entry, product.id, metric.index);
         cell.className = 'yield-cell flow-metric';cell.dataset.product=product.id;
+        cell.dataset.metric=metric.id;cell.dataset.provider=isTotal?'':entry.id;cell.dataset.providerLabel=entry.label;cell.dataset.trendTotal=String(isTotal);
+        cell.tabIndex=0;cell.setAttribute('aria-haspopup','dialog');cell.setAttribute('aria-expanded','false');
+        cell.setAttribute('aria-label',entry.label+' · '+product.label+' · '+metric.label+' — הצגת מגמת 12 חודשים');
         if(metric.index===visible[0].index)cell.classList.add('flow-group-start');
         cell.setAttribute('headers','flow-provider-heading '+(detailed?'flow-group-'+product.id+' ':'')+'flow-head-'+product.id+'-'+metric.id);
         if (value === null) {
@@ -238,6 +243,7 @@
       const data = await response.json();
       if (data.schema !== 3 || data.pensionReportingLevel !== 'fund' || data.unit !== 'NIS_MILLIONS' || !Array.isArray(data.rows) || !Core.latestCommonPeriod(data)) throw new Error('Invalid report data');
       state.data = data;
+      trendPopup.setData(data);
       state.data.latestPeriod = Core.latestCommonPeriod(data);
       const first = Math.max(...Core.products.map(p => data.coverage[p.id][0]));
       for (const id of ['start', 'end']) {
