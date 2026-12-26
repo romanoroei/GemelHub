@@ -1,0 +1,53 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{test}=require('node:test');
+const {JSDOM,VirtualConsole}=require(process.env.FLOW_TEST_JSDOM||'jsdom');
+const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
+function page(){
+ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace(/<link[^>]*>/g,'');
+ const errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>{if(!/Not implemented/.test(e.message))errors.push(e);});
+ const dom=new JSDOM(html,{url:'https://example.test/index.html?app=flows',pretendToBeVisual:true,runScripts:'outside-only',virtualConsole:vc});
+ const w=dom.window;
+ w.matchMedia=query=>({matches:/min-width/.test(query),media:query,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}});
+ w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
+ w.CSS={escape:value=>String(value).replace(/[^a-zA-Z0-9_-]/g,c=>'\\'+c),supports:()=>false};
+ w.ResizeObserver=class{observe(){}unobserve(){}disconnect(){}};
+ w.IntersectionObserver=class{observe(){}unobserve(){}disconnect(){}};
+ w.fetch=async url=>{
+  const u=new URL(String(url),'https://example.test/');
+  let relative=u.pathname.replace(/^\/GemelHub\//,'').replace(/^\//,'');
+  if(!relative.startsWith('data/ckan/'))throw Error('Unexpected test request: '+u.pathname);
+  const absolute=path.join(root,relative);
+  if(!fs.existsSync(absolute))return {ok:false,status:404,json:async()=>({})};
+  const text=fs.readFileSync(absolute,'utf8');return {ok:true,status:200,json:async()=>JSON.parse(text),text:async()=>text,headers:{get:()=>null}};
+ };
+ return {dom,w,errors};
+}
+test('flows opens inside the real app shell, preserves footer, and follows head-to-head in the RTL action nav',async()=>{
+ const {dom,w,errors}=page();
+ try{
+  const footer=w.document.querySelector('.site-footer').outerHTML;
+  const app=read('js/app.js').split("document.addEventListener('DOMContentLoaded',")[0];
+  w.eval(read('js/config.js')+'\n'+read('js/api.js')+'\n'+read('js/flows-core.js')+'\n'+read('js/flows-month-picker.js')+'\n'+read('js/flows.js')+'\n'+app+'\nwindow.TestApp=App;');
+  await w.TestApp.init();await w.FlowReport.open();
+  const d=w.document,flows=d.getElementById('flows-section');
+  assert.equal(flows.style.display,'block');assert.equal(d.getElementById('compare-section').style.display,'none');
+  assert.equal(d.querySelectorAll('#category-tabs').length,1);assert.ok(d.querySelectorAll('.category-primary-nav [data-cat]').length>=8);
+  const tab=d.querySelector('.category-action-nav .flows-tab');assert.equal(tab.previousElementSibling.dataset.cat,'h2h');assert.ok(tab.classList.contains('active'));assert.equal(tab.textContent,'גיוסיםופדיונות');
+  assert.equal(d.querySelector('.site-footer').outerHTML,footer);assert.match(footer,/רישיון 00117164/);assert.match(footer,/המידע באתר נועד/);
+  assert.ok(d.querySelector('#flows-table').classList.contains('track-table'));assert.ok(d.querySelector('#flows-table tfoot tr').classList.contains('average-row'));
+  assert.ok(d.querySelector('#flows-tracks-container .track-name'));assert.ok(d.querySelector('#flows-table tbody .prov-name-text'));
+  // Native tab switching hides this section and returning restores its controls/data.
+  d.querySelector('.category-action-nav [data-cat="sandbox"]').click();
+  assert.equal(flows.style.display,'none');assert.equal(d.querySelector('.site-footer').outerHTML,footer);
+  tab.click();await w.FlowReport.open();assert.equal(flows.style.display,'block');assert.equal(d.querySelector('.site-footer').outerHTML,footer);
+  assert.equal(d.querySelectorAll('#flows-table').length,1);assert.equal(new URL(w.location.href).searchParams.get('app'),'flows');
+  assert.deepEqual(errors.map(e=>e.message),[]);
+ }finally{dom.window.close();}
+});
+test('report headings and totals have no independent font size, weight, or family overrides',()=>{
+ const css=read('css/flows.css');
+ for(const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
+  if(/(?:track-name|track-header|average-row|tfoot|yield-number|prov-name)/.test(m[1]))assert.doesNotMatch(m[2],/font-(?:family|size|weight|style)\s*:/,m[1]);
+ }
+ const html=read('index.html');assert.match(html,/js\/flows.js\?v=5[\s\S]*js\/app.js/);
+ const ids=[...html.matchAll(/id="([^"]+)"/g)].map(m=>m[1]);for(const id of ['flows-section','flows-table','category-tabs','hero-main-title'])assert.equal(ids.filter(v=>v===id).length,1);
+});
