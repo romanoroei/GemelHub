@@ -1,4 +1,4 @@
-name: Audit live provident fund source
+name: Validate asset report interface
 "on":
   push:
     branches: [codex/flows-source-audit]
@@ -13,30 +13,47 @@ jobs:
         with: {ref: 'codex/flows-report'}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - name: Compare live CKAN source and discover official report schema
+      - name: Install isolated DOM test dependency
+        run: npm install --prefix "$RUNNER_TEMP/gemelhub-dom-check" --no-save --ignore-scripts jsdom@26
+      - name: Verify assets, detailed table, sorting, date range and CSV
+        env:
+          DOM_MODULE_DIR: ${{ runner.temp }}/gemelhub-dom-check/node_modules
         run: |
           node <<'NODE'
           (async()=>{
-          const fs=require('node:fs'),vm=require('node:vm');
-          const context={};vm.runInNewContext(fs.readFileSync('js/config.js','utf8')+';globalThis.providerName=getProviderDisplayName;',context);
-          await Promise.allSettled([
-            (async()=>{
-              const url=new URL('https://data.gov.il/api/3/action/datastore_search');url.searchParams.set('resource_id','a30dcbea-a1d2-482c-ae29-8f781f5025fb');url.searchParams.set('limit','40000');
-              const response=await fetch(url,{signal:AbortSignal.timeout(60000)});const body=await response.json();if(!body.success)throw Error(JSON.stringify(body.error));
-              const rows=body.result.records.filter(r=>r.REPORT_PERIOD>=202601&&r.REPORT_PERIOD<=202609);
-              const groups=new Map();
-              for(const r of rows){const p=context.providerName(r.CONTROLLING_CORPORATION,r.MANAGING_CORPORATION);const key=p+':'+r.FUND_CLASSIFICATION;
-              if(!groups.has(key))groups.set(key,{provider:p,type:r.FUND_CLASSIFICATION,values:[0,0,0,0]});
-              ['INTERNAL_TRANSFERS','DEPOSITS','WITHDRAWLS','NET_MONTHLY_DEPOSITS'].forEach((k,i)=>groups.get(key).values[i]+=Number(r[k]||0));}
-              console.log('LIVE_CKAN',JSON.stringify({total:body.result.total,returned:body.result.records.length,periods:[...new Set(rows.map(r=>r.REPORT_PERIOD))],dates:[...new Set(rows.map(r=>r.CURRENT_DATE))],groups:[...groups.values()].filter(g=>g.type==='תגמולים ואישית לפיצויים').map(g=>({...g,values:g.values.map(n=>Number(n.toFixed(2)))}))}));
-            })().catch(e=>console.log('LIVE_CKAN_ERROR',String(e))),
-            (async()=>{
-              const response=await fetch('https://gemelnet.cma.gov.il/Parameters/Index',{signal:AbortSignal.timeout(60000)});const html=await response.text();
-              console.log('OFFICIAL_INDEX',response.status,JSON.stringify([...html.matchAll(/<script[^>]+src=["']([^"']+)/g)].map(m=>m[1])));
-              const {readServerVm}=await import('./scripts/pension-fund-source.mjs');
-              const model=readServerVm(html);console.log('OFFICIAL_VM',JSON.stringify(model));
-              const m=html.match(/var dataSources[^]*?var /);console.log('OFFICIAL_SOURCES',JSON.stringify(m?.[0]?.slice(0,16000)||html.slice(-20000)));
-            })().catch(e=>console.log('OFFICIAL_ERROR',String(e)))
-          ]);
-          })().catch(e=>{console.error(e);process.exitCode=1})
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const {JSDOM}=require(process.env.DOM_MODULE_DIR+'/jsdom');
+          const Core=require('./js/flows-core.js');
+          const collector=Core.createCollector(r=>({id:r.provider,label:r.provider,commercial:true}));
+          for(const [i,p] of Core.products.entries())for(const period of [202608,202609]){
+            collector.add([{FUND_ID:i+1,FUND_CLASSIFICATION:p.classification,REPORT_PERIOD:period,provider:'הפניקס',
+              REPORTING_LEVEL:p.family==='pension'?'fund':undefined,INTERNAL_TRANSFERS:3,DEPOSITS:20,WITHDRAWLS:5,NET_MONTHLY_DEPOSITS:18,
+              HAAVAROT_BEIN_HAKRANOT:3,HAFKADOT_LLO_HAAVAROT:20,MSHICHOT_LLO_HAAVAROT:5,TZVIRA_NETO:18,
+              TOTAL_ASSETS:(period===202609?2000:1000)+i}],p.family);
+          }
+          collector.add([{FUND_ID:100,FUND_CLASSIFICATION:Core.products[0].classification,REPORT_PERIOD:202609,provider:'נכסים גבוהים',
+            INTERNAL_TRANSFERS:-999,DEPOSITS:0,WITHDRAWLS:0,NET_MONTHLY_DEPOSITS:-999,TOTAL_ASSETS:30000}],'gemel');
+          const data=collector.finish();data.pensionReportingLevel='fund';data.latestPeriod=202609;
+          const html=fs.readFileSync('flows.html','utf8').replace(/<script[^]*?<\/script>/g,'');
+          const dom=new JSDOM(html,{url:'https://example.invalid/flows.html?start=202608&end=202609&metric=assets',runScripts:'outside-only'});
+          const win=dom.window;const errors=[];win.console.error=(...a)=>errors.push(a.join(' '));win.fetch=async()=>({ok:true,json:async()=>data});
+          let exported;win.URL.createObjectURL=blob=>{exported=blob;return 'blob:unit-test';};win.URL.revokeObjectURL=()=>{};win.HTMLAnchorElement.prototype.click=function(){};
+          win.eval(fs.readFileSync('js/flows-core.js','utf8'));win.eval(fs.readFileSync('js/flows.js','utf8'));
+          await new Promise(setImmediate);await new Promise(setImmediate);
+          const doc=win.document;const phoenix=()=>[...doc.querySelectorAll('#flows-table tbody tr')].find(r=>r.cells[0].textContent==='הפניקס');
+          assert.equal(doc.querySelector('#metric').value,'assets');
+          assert.equal(doc.querySelector('#flows-table tbody tr').cells[0].textContent,'נכסים גבוהים');
+          assert.deepEqual([...phoenix().cells].slice(1).map(c=>c.textContent),['2,000.00','2,001.00','2,002.00','2,003.00']);
+          doc.querySelector('#start').value='2026-09';doc.querySelector('#range-form').dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));
+          assert.equal(phoenix().cells[1].textContent,'2,000.00');
+          doc.querySelector('#metric').value='detail';doc.querySelector('#metric').dispatchEvent(new win.Event('change',{bubbles:true}));
+          assert.equal(phoenix().cells.length,21);assert.equal(phoenix().cells[5].textContent,'2,000.00');assert.equal(phoenix().cells[20].textContent,'2,003.00');
+          doc.querySelector('#metric').value='assets';doc.querySelector('#metric').dispatchEvent(new win.Event('change',{bubbles:true}));
+          doc.querySelector('#export').click();assert.ok(exported);
+          const csv=await new Promise((resolve,reject)=>{const reader=new win.FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsText(exported);});
+          assert.ok(csv.includes('נכסים לסוף התקופה'));assert.ok(csv.includes('2000.00'));
+          doc.querySelector('#search').value='הפניקס';doc.querySelector('#search').dispatchEvent(new win.Event('input',{bubbles:true}));
+          assert.equal(doc.querySelectorAll('#flows-table tbody tr').length,1);assert.equal(doc.querySelector('#flows-table tfoot tr').cells[1].textContent,'2,000.00');
+          assert.deepEqual(errors,[]);dom.window.close();console.log('DOM_ASSETS_CHECKS_PASS');
+          })().catch(e=>{console.error(e);process.exitCode=1});
           NODE
