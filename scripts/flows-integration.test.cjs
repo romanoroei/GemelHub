@@ -26,7 +26,7 @@ test('flows opens inside the real app shell, preserves footer, and follows head-
  try{
   const footer=w.document.querySelector('.site-footer').outerHTML;
   const app=read('js/app.js').split("document.addEventListener('DOMContentLoaded',")[0];
-  w.eval(read('js/config.js')+'\n'+read('js/leads.js')+'\n'+read('js/api.js')+'\n'+read('js/flows-core.js')+'\n'+read('js/flows-month-picker.js')+'\n'+read('js/flows.js')+'\n'+app+'\nwindow.TestApp=App;');
+  w.eval(read('js/config.js')+'\n'+read('js/leads.js')+'\n'+read('js/api.js')+'\n'+read('js/flows-core.js')+'\n'+read('js/flows-month-picker.js')+'\n'+read('js/flows-trend.js')+'\n'+read('js/flows.js')+'\n'+app+'\nwindow.TestApp=App;');
   await w.TestApp.init();await w.FlowReport.open();
   const d=w.document,flows=d.getElementById('flows-section');
   assert.equal(flows.style.display,'block');
@@ -103,6 +103,6 @@ test('report headings and totals have no independent font size, weight, or famil
  for(const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
   if(/(?:track-name|track-header|average-row|tfoot|yield-number|prov-name)/.test(m[1]))assert.doesNotMatch(m[2],/font-(?:family|size|weight|style)\s*:/,m[1]);
  }
- const html=read('index.html');assert.match(html,/js\/flows.js\?v=8[\s\S]*js\/app.js/);
+ const html=read('index.html');assert.match(html,/js\/flows.js\?v=9[\s\S]*js\/app.js/);
  const ids=[...html.matchAll(/id="([^"]+)"/g)].map(m=>m[1]);for(const id of ['flows-section','flows-table','category-tabs','hero-main-title'])assert.equal(ids.filter(v=>v===id).length,1);
 });
